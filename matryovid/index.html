@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MatryoVid: Finding the 1% That Matters for Extreme Video-LLM Compression</title>
+  <meta name="description" content="MatryoVid distills causal Q-Evidence via Matryoshka learning into TokGate, a lightweight ~5 ms Pre-LLM selector that recovers up to 95% accuracy at 1% visual tokens and accelerates Video-LLM prefill up to 11.6x." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='12' fill='%23dbeafe' stroke='%232563eb' stroke-width='3'/%3E%3Crect x='13' y='13' width='38' height='38' rx='8' fill='%2393c5fd' stroke='%232563eb' stroke-width='2.5'/%3E%3Crect x='21' y='21' width='22' height='22' rx='5' fill='%232563eb'/%3E%3Crect x='27' y='27' width='10' height='10' rx='2.5' fill='%23f59e0b'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+
+  <!-- Sticky Navigation -->
+  <header class="site-nav">
+    <div class="nav-inner">
+      <a class="nav-brand" href="#top">
+        <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+          <rect x="4" y="4" width="56" height="56" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="3.5" />
+          <rect x="13" y="13" width="38" height="38" rx="8" fill="#93c5fd" stroke="#2563eb" stroke-width="2.5" />
+          <rect x="21" y="21" width="22" height="22" rx="5" fill="#2563eb" />
+          <rect x="27" y="27" width="10" height="10" rx="2.5" fill="#f59e0b" />
+        </svg>
+        <span>MatryoVid</span>
+      </a>
+      <nav class="nav-links" aria-label="Page sections">
+        <a href="#video">Explainer</a>
+        <a href="#qevidence">Q-Evidence</a>
+        <a href="#qualitative">Token Inspector</a>
+        <a href="#architecture">TokGate</a>
+        <a href="#dynamic">Dynamic Token</a>
+        <a href="#results">Results</a>
+        <a href="#bibtex">BibTeX</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <!-- ==================== HERO & EXPLAINER VIDEO ==================== -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-top">
+          <h1 class="hero-title">
+            <span class="brand-name">MatryoVid</span>: Finding the 1% That Matters<br />
+            for Extreme Video-LLM Compression
+          </h1>
+          <p class="hero-subtitle">
+            Distilling causal Q-Evidence into a lightweight ~5&nbsp;ms Pre-LLM selector that ranks every visual token once — serving any budget from 0.5% to 10%, query-agnostic mode, and adaptive per-query budgets.
+          </p>
+
+          <!-- ===============================================================
+               EDIT AUTHORS & AFFILIATIONS HERE WHEN READY
+               =============================================================== -->
+          <div class="author-block" id="authors">
+            <div class="authors-row">
+              <span>Author 1<sup>1</sup></span>
+              <span>Author 2<sup>1</sup></span>
+              <span>Author 3<sup>2</sup></span>
+              <span>Author 4<sup>1</sup></span>
+            </div>
+            <div class="affiliations-row">
+              <sup>1</sup>Institution / Lab Name &nbsp;·&nbsp; <sup>2</sup>Collaborating Institution &nbsp;·&nbsp; <em>Authors &amp; links coming soon</em>
+            </div>
+          </div>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#video">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              Watch Explainer (4:08)
+            </a>
+            <a class="btn btn-accent" href="#qevidence">
+              Explore Interactive Labs ↓
+            </a>
+            <span class="btn btn-muted" title="Paper PDF link will be added upon release">
+              Paper (Coming Soon)
+            </span>
+            <span class="btn btn-muted" title="Code and pretrained TokGate weights will be released">
+              Code &amp; Weights (Will Be Released)
+            </span>
+            <a class="btn" href="#bibtex">
+              BibTeX
+            </a>
+          </div>
+        </div>
+
+        <!-- 4 Headline Metrics -->
+        <div class="metrics-strip">
+          <div class="metric-card">
+            <div class="metric-value amber">~1% → 95%</div>
+            <div class="metric-label">Extreme Compression</div>
+            <div class="metric-sub">Recovers up to 95% of full-token accuracy at just 1% visual tokens.</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value cobalt">5× Fewer</div>
+            <div class="metric-label">Iso-Accuracy Token Savings</div>
+            <div class="metric-sub">MatryoVid at 2% (55.0%) matches or beats prior Pre-LLM methods at 10%.</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value ink">11.6×</div>
+            <div class="metric-label">H100 Prefill Speedup</div>
+            <div class="metric-sub">~5 ms parallel TokGate pass — no clustering, graph merging, or LLM attn.</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value emerald">100.6%</div>
+            <div class="metric-label">Dynamic Token Recovery</div>
+            <div class="metric-sub">Beats full tokens (57.11% vs 56.77%) using only 16.3% average tokens.</div>
+          </div>
+        </div>
+
+        <!-- Embedded Handwritten Whiteboard Explainer Video -->
+        <div class="video-showcase" id="video">
+          <div class="video-showcase-head">
+            <div class="video-showcase-title">
+              <span>Whiteboard Explainer Video</span>
+              <span class="hand-note" style="color: var(--cobalt-deep); font-size: 1.15rem;">with narration &amp; synced captions</span>
+            </div>
+            <div class="video-showcase-hint">
+              Prefer hands-on exploration? Scroll down — every concept below is live &amp; interactive without video.
+            </div>
+          </div>
+          <div class="video-frame">
+            <video id="explainer-video" controls preload="metadata" playsinline poster="./assets/poster.jpg">
+              <source src="./assets/matryovid_handwritten.mp4" type="video/mp4" />
+              <track label="English" kind="subtitles" srclang="en" src="./assets/matryovid_handwritten.vtt" />
+              Your browser does not support HTML5 video playback.
+            </video>
+          </div>
+          <div class="chapter-bar" id="chapter-bar" aria-label="Video chapter jumps"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ABSTRACT ==================== -->
+    <section id="abstract" class="section-alt">
+      <div class="container">
+        <div class="section-header" style="max-width: 880px; margin: 0 auto;">
+          <div class="section-kicker">00 · Overview</div>
+          <h2 class="section-title">Why do Video-LLM compressors collapse below 1%–2%?</h2>
+          <p class="section-lead" style="margin-bottom: 14px;">
+            Video-LLMs encode every sampled frame into a dense grid of <strong>N = T × H × W</strong> visual tokens — easily reaching tens of thousands of tokens and creating a quadratic <span class="mono">O(N²)</span> self-attention prefill bottleneck. While keeping ~20% of tokens preserves accuracy, shrinking down to an extreme <strong>≤ 1%–2% budget</strong> causes existing compressors to collapse.
+          </p>
+          <p class="section-lead">
+            Is 1% inherently too few tokens, or are existing methods simply selecting the <em>wrong</em> tokens? Using <strong>Q-Evidence</strong>, an offline causal mask probe on frozen Video-LLMs, we show that ~1% of query-specific tokens suffice for <strong>96.1% accuracy</strong>, while extra background tokens can distract the model and pruning them can even recover full-token errors. Guided by these findings, <strong>MatryoVid</strong> distills multi-granular Q-Evidence via Matryoshka learning into <strong>TokGate</strong> — a single ~5 ms Pre-LLM selector that works across any fixed budget, query-agnostic prompts, dynamic per-query budgets, and four different Video-LLM backbones without retraining.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LAB 1: Q-EVIDENCE CAUSAL PROBE ==================== -->
+    <section id="qevidence">
+      <div class="container">
+        <div class="section-header reveal">
+          <div class="section-kicker">01 · Motivation &amp; Causal Discovery</div>
+          <h2 class="section-title">Interactive Q-Evidence Probe: Three Findings</h2>
+          <p class="section-lead">
+            Before building a selector, we ask a frozen Video-LLM directly which visual tokens causally drive its answer by optimizing a continuous soft gate <span class="mono">m<sub>j</sub> ∈ [0, 1]</span> per token. Switch across all three findings and drag the causal gate yourself.
+          </p>
+        </div>
+
+        <div class="lab-panel reveal">
+          <div class="lab-toolbar">
+            <div class="segmented" role="tablist" aria-label="Q-Evidence Findings">
+              <button class="seg-btn active-amber" id="tab-qe-1" data-qe="1" role="tab" aria-selected="true">① Sparse Tokens Suffice</button>
+              <button class="seg-btn" id="tab-qe-2" data-qe="2" role="tab" aria-selected="false">② Surplus Tokens Can Distract</button>
+              <button class="seg-btn" id="tab-qe-3" data-qe="3" role="tab" aria-selected="false">③ Direct Supervision for TokGate</button>
+            </div>
+            <span class="hand-note" id="qe-hand-caption" style="color: var(--amber);">Drag the gate slider to keep only ~1% causal tokens!</span>
+          </div>
+
+          <!-- Finding 1 Interactive View -->
+          <div id="qe-view-1">
+            <div class="question-banner">
+              <div>
+                <div class="question-text">Q: What kind of <span class="hl-amber">hairstyle</span> does the person wearing a <span class="hl-cobalt">blue coat</span> have?</div>
+                <div class="question-opts">(A) Blond short curly hair &nbsp;·&nbsp; (B) Blond bob cut &nbsp;·&nbsp; <strong>(C) Blond shoulder-length straight hair ✓</strong> &nbsp;·&nbsp; (D) White long hair</div>
+              </div>
+              <span class="badge badge-amber">Real Video Frames (t₁–t₄)</span>
+            </div>
+
+            <div class="frame-strip-4" id="qe-frames-strip">
+              <div class="frame-tile"><canvas id="qe-canvas-0" width="320" height="240"></canvas><span class="frame-tag">t₁</span></div>
+              <div class="frame-tile"><canvas id="qe-canvas-1" width="320" height="240"></canvas><span class="frame-tag">t₂</span></div>
+              <div class="frame-tile"><canvas id="qe-canvas-2" width="320" height="240"></canvas><span class="frame-tag">t₃</span></div>
+              <div class="frame-tile"><canvas id="qe-canvas-3" width="320" height="240"></canvas><span class="frame-tag">t₄</span></div>
+            </div>
+
+            <div class="qe-controls-grid">
+              <div class="slider-box">
+                <div class="slider-head">
+                  <span class="slider-label">Soft Causal Gate Retention (<span class="mono">m<sub>j</sub> &gt; τ</span>)</span>
+                  <span class="slider-readout" id="qe-retention-badge">1.2% tokens kept</span>
+                </div>
+                <input type="range" id="qe-slider" min="0" max="100" value="1" step="1" aria-label="Causal gate token retention percentage" />
+                <div class="slider-ticks">
+                  <span>~1% (Q-Evidence)</span>
+                  <span>10%</span>
+                  <span>25%</span>
+                  <span>50%</span>
+                  <span>100% (Full Grid)</span>
+                </div>
+              </div>
+              <div class="qe-stat-grid">
+                <div class="mini-stat">
+                  <span class="mini-stat-k">Kept Tokens</span>
+                  <span class="mini-stat-v" id="qe-stat-tokens" style="color: var(--amber);">~1.18%</span>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-stat-k">4-LLM Avg Acc.</span>
+                  <span class="mini-stat-v" id="qe-stat-acc" style="color: var(--emerald);">96.1%</span>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-stat-k">Attn Cost (N²)</span>
+                  <span class="mini-stat-v" id="qe-stat-cost" style="color: var(--cobalt-deep);">0.01%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="qe-intervention-bar" id="qe-intervention-bar">
+              <div>
+                <strong id="qe-int-title">Causal Necessity Check:</strong>
+                <span id="qe-int-desc">What happens if we keep 99% of the video and delete <em>only</em> those highlighted 1% Q-Evidence tokens?</span>
+              </div>
+              <button class="btn" id="qe-remove-btn" type="button">Delete ONLY the Top-1% Tokens</button>
+            </div>
+          </div>
+
+          <!-- Finding 2 Interactive View -->
+          <div id="qe-view-2" hidden>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px;">
+              <div>
+                <h3 style="margin:0 0 4px; font-size:1.12rem; font-weight:800; color: var(--crimson);">Surplus Tokens Can Distract the Frozen LLM</h3>
+                <p style="margin:0; font-size:0.93rem; color: var(--ink-secondary);">
+                  Extra background tokens are not always harmless — they can dilute attention and occasionally flip predictions. On full-token error cases, pruning background clutter to ~7% clean cues can recover <strong>99.5% of those errors</strong>.
+                </p>
+              </div>
+              <button class="btn btn-accent" id="qe-prune-toggle" type="button">Toggle: Prune Background Clutter →</button>
+            </div>
+
+            <div class="qe-diagram-grid">
+              <div class="qe-compare-box err-box" id="qe-err-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <strong style="color: var(--crimson); font-size:0.94rem;">Example Error Case: Full 100% Tokens</strong>
+                  <span class="badge badge-crimson">✗ Wrong in this case</span>
+                </div>
+                <div class="qe-compare-flow">
+                  <div class="qe-mini-frame"><canvas id="qe-clutter-canvas" width="240" height="180"></canvas></div>
+                  <div style="font-size:0.86rem; color: var(--ink-secondary);">
+                    <p style="margin:0 0 6px;"><strong>Unpruned frame</strong> exposes the LLM to dense background walls, bystanders, and unrelated objects.</p>
+                    <p style="margin:0; color: var(--crimson); font-weight:700;">Attention gets diluted → can mislead the frozen LLM.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div style="text-align:center;">
+                <div style="font-weight:800; font-size:0.86rem; color: var(--emerald);">Prune clutter</div>
+                <div style="font-size:1.6rem; color: var(--emerald); line-height:1.1;">→</div>
+                <div class="mono" style="font-size:0.75rem; color: var(--ink-muted);">keep ~7.3% cues</div>
+              </div>
+
+              <div class="qe-compare-box fix-box" id="qe-fix-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <strong style="color: var(--emerald); font-size:0.94rem;">After Pruning Clutter (~7% clean cues)</strong>
+                  <span class="badge badge-emerald">✓ Fixed!</span>
+                </div>
+                <div class="qe-compare-flow">
+                  <div class="qe-mini-frame"><canvas id="qe-clean-canvas" width="240" height="180"></canvas></div>
+                  <div style="font-size:0.86rem; color: var(--ink-secondary);">
+                    <p style="margin:0 0 6px;"><strong>Only clean query evidence</strong> enters the exact same frozen LLM weights.</p>
+                    <p style="margin:0; color: var(--emerald); font-weight:800;">99.5% of full-token errors can be recovered!</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Finding 3 Interactive View -->
+          <div id="qe-view-3" hidden>
+            <h3 style="margin:0 0 6px; font-size:1.12rem; font-weight:800; color: var(--cobalt-deep);">From Offline Causal Discovery to Online Direct Supervision</h3>
+            <p style="margin:0 0 16px; font-size:0.93rem; color: var(--ink-secondary);">
+              Q-Evidence requires the ground-truth answer <span class="mono">Y*</span> offline — so we distill its multi-granular token distributions directly into <strong>TokGate</strong> via KL divergence, avoiding noisy LLM attention maps and sparse RL rewards.
+            </p>
+            <div class="supervision-flow">
+              <div class="sup-node offline">
+                <span class="badge badge-amber" style="margin-bottom:8px;">Offline Teacher</span>
+                <h4 style="margin:0 0 6px; font-size:0.98rem;">Q-Evidence Mask G</h4>
+                <p style="margin:0 0 10px; font-size:0.84rem; color: var(--ink-secondary);">
+                  Uses ground-truth answer <span class="mono">Y*</span> offline to compute exact causal importance across 4-backbone consensus.
+                </p>
+                <div class="mono" style="font-size:0.78rem; color:#92400e; font-weight:700;">Multi-granular targets P*₁ (1%) → P*₈ (10%)</div>
+              </div>
+
+              <div class="flow-arrow-col">
+                <span style="color: var(--cobalt-deep);">Direct KL</span>
+                <span style="font-size:1.35rem; color: var(--cobalt);">→</span>
+                <span>No noisy attn / RL</span>
+              </div>
+
+              <div class="sup-node tokgate">
+                <span class="badge badge-cobalt" style="margin-bottom:8px;">Pre-LLM Selector</span>
+                <h4 style="margin:0 0 6px; font-size:0.98rem;">TokGate (~5 ms)</h4>
+                <p style="margin:0 0 10px; font-size:0.84rem; color: var(--ink-secondary);">
+                  Single parallel pass of GPU-friendly matmuls &amp; fused attention. Trained once (~3 h, 1× H100).
+                </p>
+                <div class="mono" style="font-size:0.78rem; color: var(--cobalt-deep); font-weight:700;">Transfers zero-shot to all 4 Video-LLMs</div>
+              </div>
+
+              <div class="flow-arrow-col">
+                <span style="color: var(--emerald);">Test Time</span>
+                <span style="font-size:1.35rem; color: var(--emerald);">→</span>
+                <span>No answer Y*!</span>
+              </div>
+
+              <div class="sup-node online">
+                <span class="badge badge-teal" style="margin-bottom:8px;">Online Inference</span>
+                <h4 style="margin:0 0 6px; font-size:0.98rem;">Video + Query Only</h4>
+                <p style="margin:0 0 10px; font-size:0.84rem; color: var(--ink-secondary);">
+                  Predicts the ~1% critical visual tokens <em>before</em> entering the frozen LLM — up to 11.6× faster prefill.
+                </p>
+                <div class="mono" style="font-size:0.78rem; color: var(--teal); font-weight:700;">Native RoPE positions preserved</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LAB 2: QUALITATIVE TOKEN INSPECTOR ==================== -->
+    <section id="qualitative" class="section-alt">
+      <div class="container">
+        <div class="section-header reveal">
+          <div class="section-kicker">02 · Qualitative Comparison</div>
+          <h2 class="section-title">Which Visual Tokens Actually Enter the LLM?</h2>
+          <p class="section-lead">
+            Inspect the real tokens kept by each Pre-LLM compressor prior to the frozen Video-LLM. Notice how untrained baselines scatter even with <strong>10× more tokens (10%)</strong>, while trained baselines at 1% still drift away from fine-grained cues.
+          </p>
+        </div>
+
+        <div class="lab-panel reveal">
+          <div class="lab-toolbar">
+            <div class="segmented" role="tablist" aria-label="Video Cases">
+              <button class="seg-btn active" id="case-btn-hair" data-case="hair">Case 1: Hairstyle &amp; Blue Coat</button>
+              <button class="seg-btn" id="case-btn-balls" data-case="balls">Case 2: Table &amp; Colored Balls (Zoom)</button>
+            </div>
+            <label style="display:inline-flex; align-items:center; gap:8px; font-size:0.86rem; font-weight:700; color: var(--ink-secondary); cursor:pointer;">
+              <input type="checkbox" id="qual-compare-toggle" checked style="width:16px; height:16px; accent-color: var(--cobalt);" />
+              Side-by-side vs. MatryoVid (Ours, 1%)
+            </label>
+          </div>
+
+          <div class="question-banner">
+            <div>
+              <div class="question-text" id="qual-question"></div>
+              <div class="question-opts" id="qual-options"></div>
+            </div>
+          </div>
+
+          <div class="method-pills" id="method-pills" style="margin-bottom: 18px;" aria-label="Select baseline method"></div>
+
+          <div class="qual-comparison-stack" id="qual-stage"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LAB 3: INSIDE TOKGATE & MATRYOSHKA PLAYGROUND ==================== -->
+    <section id="architecture">
+      <div class="container">
+        <div class="section-header reveal">
+          <div class="section-kicker">03 · Method &amp; Live Playground</div>
+          <h2 class="section-title">Inside MatryoVid: TokGate &amp; Multi-Granular Matryoshka</h2>
+          <p class="section-lead">
+            TokGate encodes <strong>M = 8</strong> learnable query meta-tokens, the query, and all visual tokens in a single lightweight pass, producing an <span class="mono">8 × N</span> cosine similarity matrix <span class="mono">S</span>. Nested prefix averages <span class="mono">s<sub>1</sub>, s<sub>2</sub>, s<sub>4</sub>, s<sub>8</sub></span> are distilled from coarse-to-fine Q-Evidence targets (1% → 10%) so <strong>one ranking serves every budget</strong>.
+          </p>
+        </div>
+
+        <div class="lab-panel reveal">
+          <div class="lab-toolbar">
+            <div class="segmented" role="tablist" aria-label="TokGate Prompt Mode">
+              <button class="seg-btn active" id="mode-aware" data-mode="aware">Query-Aware Mode</button>
+              <button class="seg-btn" id="mode-agnostic" data-mode="agnostic">Query-Agnostic Mode (No Query)</button>
+            </div>
+            <button class="btn" id="arch-sweep-btn" type="button">▶ Animate Budget Sweep (0.5% → 10%)</button>
+          </div>
+
+          <!-- Live Animated Architecture Canvas -->
+          <div class="arch-canvas-wrap">
+            <canvas id="arch-canvas" width="1060" height="330"></canvas>
+          </div>
+
+          <!-- Live Budget Slider + 4-Frame Real-Time Token Preview -->
+          <div class="arch-controls-row">
+            <div>
+              <div class="slider-box" style="margin-bottom: 14px;">
+                <div class="slider-head">
+                  <span class="slider-label">Interactive Retention Budget <span class="mono">γ</span> (Zero Retraining — Just Move Cutoff!)</span>
+                  <span class="slider-readout" id="arch-budget-badge">γ = 1% · Prefix r = 1</span>
+                </div>
+                <input type="range" id="arch-budget-slider" min="0" max="4" value="1" step="1" aria-label="Retention budget gamma" />
+                <div class="slider-ticks">
+                  <span>0.5% (r=1)</span>
+                  <span>1% (r=1)</span>
+                  <span>2% (r=2)</span>
+                  <span>5% (r=4)</span>
+                  <span>10% (r=8)</span>
+                </div>
+              </div>
+
+              <div class="frame-strip-4" style="margin-bottom:0;">
+                <div class="frame-tile"><canvas id="arch-frame-0" width="260" height="195"></canvas><span class="frame-tag">t₁</span></div>
+                <div class="frame-tile"><canvas id="arch-frame-1" width="260" height="195"></canvas><span class="frame-tag">t₂</span></div>
+                <div class="frame-tile"><canvas id="arch-frame-2" width="260" height="195"></canvas><span class="frame-tag">t₃</span></div>
+                <div class="frame-tile"><canvas id="arch-frame-3" width="260" height="195"></canvas><span class="frame-tag">t₄</span></div>
+              </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <div class="mini-stat">
+                <span class="mini-stat-k">Active Prompt Fed to TokGate</span>
+                <span style="font-size:0.9rem; font-weight:700; color: var(--ink); margin-top:4px;" id="arch-prompt-display">"What kind of hairstyle does the person wearing a blue coat have?"</span>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="mini-stat">
+                  <span class="mini-stat-k">8-Bench Accuracy</span>
+                  <span class="mini-stat-v" id="arch-acc-val" style="color: var(--cobalt-deep);">53.9%</span>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-stat-k">H100 Prefill Speed</span>
+                  <span class="mini-stat-v" id="arch-spd-val" style="color: var(--emerald);">10.7×</span>
+                </div>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-k">What Changes as γ Moves?</span>
+                <span style="font-size:0.84rem; color: var(--ink-secondary); margin-top:4px; line-height:1.5;" id="arch-explain-val">
+                  At γ = 1%, prefix s₁ locks tightly onto the hair &amp; blue coat (~17.9 ms total prefill vs 191.1 ms Full).
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Query-Agnostic 1% Benchmark Callout -->
+          <div class="agnostic-compare">
+            <div>
+              <span class="badge badge-teal" style="margin-bottom:8px;">No Retraining Required</span>
+              <h3 style="margin:0 0 6px; font-size:1.08rem; font-weight:800;">Works Even Without a User Query (Query-Agnostic Mode)</h3>
+              <p style="margin:0; font-size:0.9rem; color: var(--ink-secondary);">
+                When no question is available yet (e.g., offline video caching), feed a generic prompt (<em>"Describe the video"</em>) into the exact same frozen TokGate. At <strong>1% budget</strong> (5-benchmark avg on LLaVA-OV-7B), MatryoVid Agnostic (<strong>52.8%</strong>) beats every query-agnostic Pre-LLM baseline — and even query-aware CaCoVID* (51.5%). Adding the user query boosts it another <strong>+4.4%p</strong> to <strong>57.2%</strong>.
+              </p>
+            </div>
+            <div id="agnostic-bars"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LAB 4: DYNAMIC TOKEN SIMULATOR ==================== -->
+    <section id="dynamic" class="section-alt">
+      <div class="container">
+        <div class="section-header reveal">
+          <div class="section-kicker">04 · Adaptive Per-Query Budgeting</div>
+          <h2 class="section-title">Dynamic Token: One Ranked Stream, Moving Cutoff Slider</h2>
+          <p class="section-lead">
+            Questions vary widely in difficulty. Because TokGate ranks all tokens once from core evidence to lower-priority background, adapting the budget simply moves a cutoff slider — stopping early for easy queries and taking more context for hard ones while avoiding tokens that can distract the LLM.
+          </p>
+        </div>
+
+        <div class="lab-panel reveal">
+          <div class="lab-toolbar">
+            <div class="segmented" role="tablist" aria-label="Query Difficulty Presets">
+              <button class="seg-btn" data-preset="easy">Easy Query (1%)</button>
+              <button class="seg-btn active" data-preset="cluttered">Hard / Cluttered Query (5%)</button>
+              <button class="seg-btn" data-preset="complex">Multi-Event Counting (10%)</button>
+            </div>
+            <span class="mono" style="font-size:0.82rem; color: var(--ink-muted);" id="dyn-query-label"></span>
+          </div>
+
+          <!-- Visual Single Ranked Token Stream + Interactive Slider -->
+          <div class="ranked-stream-wrap">
+            <div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px;">
+              <strong style="font-size:0.92rem;">TokGate Single Ranked Token Stream <span style="font-weight:500; color:var(--ink-muted);">(highest score → lowest score)</span></strong>
+              <span class="hand-note" style="color: var(--cobalt-deep); font-size:1.12rem;">Click any budget card or drag the cutoff slider!</span>
+            </div>
+
+            <div class="ranked-bar" aria-hidden="true">
+              <div class="zone-seg zone-gold">Core Evidence (1%–2%)</div>
+              <div class="zone-seg zone-blue">Supporting Context (5%–10%)</div>
+              <div class="zone-seg zone-red">Low-Priority / Potential Distractors (15%+ → can hurt)</div>
+              <div class="cutoff-marker" id="dyn-cutoff-marker" style="left: 48%;" data-label="Cutoff: 5%"></div>
+            </div>
+
+            <input type="range" id="dyn-slider" min="0" max="5" value="3" step="1" aria-label="Dynamic Token budget cutoff" />
+            <div class="slider-ticks">
+              <span>0.5%</span><span>1%</span><span>2%</span><span>5%</span><span>10%</span><span>15%</span>
+            </div>
+          </div>
+
+          <div class="dyn-split">
+            <!-- Left: Budget Ladder + Scans + LLM Runs Once -->
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                <strong style="font-size:0.92rem;">Training a Tiny Budget Head to Find the Safe Sweet Spot</strong>
+                <span class="badge badge-emerald" id="dyn-sweet-badge">Safe Sweet Spot: 5%–10% → pick 5%</span>
+              </div>
+
+              <div class="budget-ladder" id="dyn-ladder"></div>
+
+              <div class="scan-explain">
+                <div class="scan-card fwd">
+                  <strong style="color:#92400e;">Forward Scan → Find Real Evidence</strong>
+                  <div id="dyn-fwd-text" style="margin-top:4px; color: var(--ink-secondary);"></div>
+                </div>
+                <div class="scan-card bwd">
+                  <strong style="color: var(--crimson);">Backward Scan → Stop Before Distraction</strong>
+                  <div id="dyn-bwd-text" style="margin-top:4px; color: var(--ink-secondary);"></div>
+                </div>
+              </div>
+
+              <div class="once-callout">
+                At test time: A tiny budget head predicts the cutoff directly from frozen TokGate outputs — <strong>the Video-LLM runs ONLY ONCE!</strong>
+              </div>
+
+              <div class="legend-inline">
+                <span><span class="legend-dot" style="background:#f59e0b;"></span>Core evidence</span>
+                <span><span class="legend-dot" style="background:#3b82f6;"></span>Safe context</span>
+                <span><span class="legend-dot" style="background:#ef4444;"></span>Potential distractors</span>
+              </div>
+            </div>
+
+            <!-- Right: Paper Fig. 6 Recovery Curve -->
+            <div class="chart-card">
+              <div class="chart-card-head">
+                <span class="chart-card-title">Dynamic Token Results · LLaVA-OV-7B (8 Benchmarks)</span>
+                <span class="badge badge-cobalt">★ 100.6% @ 16.3% avg</span>
+              </div>
+              <svg id="dyn-chart-svg" class="chart-svg" viewBox="0 0 460 280" role="img" aria-label="Dynamic Token recovery vs average visual token budget chart"></svg>
+              <div class="chart-tooltip" id="dyn-tooltip"></div>
+              <div style="margin-top:10px; font-size:0.82rem; color: var(--ink-secondary); display:flex; flex-direction:column; gap:3px;">
+                <span>• Full (100% tokens): <strong class="mono">56.77%</strong> (100.0%)</span>
+                <span>• Best Fixed (25% tokens): <strong class="mono">56.80%</strong> (100.1%)</span>
+                <span style="color: var(--emerald); font-weight:700;">• Dynamic Token (16.3% avg): <strong class="mono">57.11%</strong> (100.6% — beats Full!)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LAB 5: RESULTS & SPEEDUP EXPLORER ==================== -->
+    <section id="results">
+      <div class="container">
+        <div class="section-header reveal">
+          <div class="section-kicker">05 · Quantitative Benchmarks</div>
+          <h2 class="section-title">Accuracy Across 4 Video-LLMs × 8 Benchmarks &amp; H100 Speedup</h2>
+          <p class="section-lead">
+            A single TokGate checkpoint transfers zero-shot across four distinct Video-LLMs (LLaVA-OV-7B, LLaVA-Video-7B, Qwen2.5-VL-7B, Qwen3-VL-8B) and eight video QA benchmarks — matching prior 10% accuracy with just 2% tokens (<strong>5× fewer tokens</strong>) and accelerating prefill up to <strong>11.6×</strong>.
+          </p>
+        </div>
+
+        <div class="lab-panel reveal">
+          <div class="lab-toolbar">
+            <div class="segmented" id="backbone-tabs" role="tablist" aria-label="Select Video-LLM backbone">
+              <button class="seg-btn active" data-bb="llava-ov">LLaVA-OV-7B</button>
+              <button class="seg-btn" data-bb="llava-vid">LLaVA-Video-7B</button>
+              <button class="seg-btn" data-bb="qwen25">Qwen2.5-VL-7B</button>
+              <button class="seg-btn" data-bb="qwen3">Qwen3-VL-8B</button>
+            </div>
+            <div class="segmented" id="stage-tabs" role="tablist" aria-label="Select compression stage">
+              <button class="seg-btn active" data-stage="pre">Pre-LLM Only</button>
+              <button class="seg-btn" data-stage="hybrid">Pre + In-LLM</button>
+            </div>
+          </div>
+
+          <div class="results-grid">
+            <!-- Left: Interactive Accuracy vs Budget SVG -->
+            <div class="chart-card">
+              <div class="chart-card-head">
+                <span class="chart-card-title" id="res-chart-title">8-Benchmark Avg. Accuracy (%) · LLaVA-OV-7B</span>
+                <span class="badge badge-amber" id="res-iso-badge">5× fewer tokens: Ours 2% ≥ Prior 10%</span>
+              </div>
+              <svg id="res-chart-svg" class="chart-svg" viewBox="0 0 540 330" role="img" aria-label="Accuracy vs token budget comparison chart"></svg>
+              <div class="chart-tooltip" id="res-tooltip"></div>
+            </div>
+
+            <!-- Right: H100 Speedup Explorer -->
+            <div class="chart-card">
+              <div class="chart-card-head">
+                <span class="chart-card-title">Single H100 Prefill Speedup · LLaVA-OV-7B</span>
+                <span class="chart-card-sub">Full prefill = 191.1 ms</span>
+              </div>
+              <div class="segmented" id="spd-budget-tabs" style="margin-bottom: 14px;">
+                <button class="seg-btn" data-sb="0.5%">0.5%</button>
+                <button class="seg-btn active" data-sb="1%">1%</button>
+                <button class="seg-btn" data-sb="2%">2%</button>
+                <button class="seg-btn" data-sb="5%">5%</button>
+                <button class="seg-btn" data-sb="10%">10%</button>
+              </div>
+              <div id="speedup-bars"></div>
+              <div style="margin-top:12px; font-size:0.8rem; color: var(--ink-muted);">
+                Includes TokGate overhead (~5 ms) + LLM prefill. On LLaVA-Video-7B (208.6 ms Full), MatryoVid reaches up to <strong>11.6× prefill speedup</strong>.
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabbed Exact Paper Tables -->
+          <div style="margin-top: 26px;">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom: 10px;">
+              <strong style="font-size:0.96rem;">Exact Paper Tables</strong>
+              <div class="segmented" id="paper-table-tabs">
+                <button class="seg-btn active" data-tbl="main">Main Table (Selected Backbone)</button>
+                <button class="seg-btn" data-tbl="ablation">Ablation (Table 3)</button>
+                <button class="seg-btn" data-tbl="removal">1% Causal Removal (Table 4)</button>
+              </div>
+            </div>
+            <div class="table-wrap" id="paper-table-container"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SUMMARY & BIBTEX ==================== -->
+    <section id="summary" class="section-alt">
+      <div class="container">
+        <div class="section-header reveal">
+          <div class="section-kicker">06 · Summary of Contributions</div>
+          <h2 class="section-title">Key Takeaways</h2>
+        </div>
+
+        <div class="contrib-list reveal">
+          <div class="contrib-card">
+            <div class="contrib-num" style="background: var(--amber-soft); color: #92400e;">1</div>
+            <h3>Q-Evidence: Causal Token Discovery</h3>
+            <p>An offline causal mask probe isolates the minimal query-specific visual tokens that drive frozen Video-LLM predictions.</p>
+            <div class="contrib-stat" style="color: #92400e;">~1% tokens suffice (96.1% acc.) · surplus tokens can distract, and pruning them can fix errors.</div>
+          </div>
+          <div class="contrib-card">
+            <div class="contrib-num" style="background: var(--cobalt-soft); color: var(--cobalt-deep);">2</div>
+            <h3>MatryoVid &amp; TokGate (~5 ms)</h3>
+            <p>Multi-granular Matryoshka distillation trains one GPU-friendly Pre-LLM selector directly from Q-Evidence via KL loss.</p>
+            <div class="contrib-stat" style="color: var(--cobalt-deep);">One model serves any budget (0.5%–10%), Query-Agnostic mode, and Dynamic Token.</div>
+          </div>
+          <div class="contrib-card">
+            <div class="contrib-num" style="background: var(--emerald-soft); color: var(--emerald);">3</div>
+            <h3>Extreme Efficiency &amp; Transfer</h3>
+            <p>A single TokGate checkpoint transfers zero-shot across 4 Video-LLMs and 8 video QA benchmarks without collapse at ≤ 1–2%.</p>
+            <div class="contrib-stat" style="color: var(--emerald);">Ours 2% ≥ Prior 10% (5× fewer tokens) · up to 11.6× prefill speedup · Dynamic 100.6% @ 16.3%.</div>
+          </div>
+        </div>
+
+        <div class="release-banner reveal">
+          <div>
+            <strong style="font-size:1.05rem; color: var(--ink);">Open-Source Release Plan</strong>
+            <div style="font-size:0.9rem; color: var(--ink-secondary); margin-top:2px;">
+              We plan to publicly release our complete code, Q-Evidence probing scripts, and pretrained TokGate &amp; Dynamic Budget Head weights.
+            </div>
+          </div>
+          <span class="badge badge-cobalt" style="padding:7px 14px; font-size:0.84rem;">Code &amp; Model Weights Will Be Released</span>
+        </div>
+
+        <div id="bibtex" class="reveal" style="margin-top: 42px;">
+          <h3 style="margin:0 0 12px; font-size:1.2rem; font-weight:800;">Citation (BibTeX)</h3>
+          <div class="bibtex-box">
+            <button class="copy-btn" id="copy-bib-btn" type="button">Copy BibTeX</button>
+<pre id="bibtex-code" style="margin:0;">@article{matryovid2026,
+  title     = {MatryoVid: Finding the 1\% That Matters for Extreme Video-LLM Compression},
+  author    = {Author One and Author Two and Author Three},
+  journal   = {arXiv preprint},
+  year      = {2026}
+}</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="container">
+      <strong>MatryoVid</strong> · Interactive Research Project Page &nbsp;·&nbsp; Built to showcase causal Video-LLM token compression.
+    </div>
+  </footer>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
