@@ -75,7 +75,7 @@
               Watch Explainer (4:08)
             </a>
             <a class="btn btn-accent" href="#explorer">
-              Try 9 Live Examples (0.5%–100%) ↓
+              Try 12 Paper Examples (0.5%–100%) ↓
             </a>
             <span class="btn btn-muted" title="Paper PDF link will be added upon release">
               Paper (Coming Soon)
@@ -157,17 +157,17 @@
       <div class="container">
         <div class="section-header reveal">
           <div class="section-kicker">01 · Interactive Multi-Example Explorer</div>
-          <h2 class="section-title">Click Any Video &amp; Sweep Token Retention (0.5% → 100%)</h2>
+          <h2 class="section-title">Explore Paper Examples Across Budgets (0.5% → 100%)</h2>
           <p class="section-lead">
-            Explore <strong>9 real videos</strong> across 4 benchmarks (LongVideoBench, Video-MME, MVBench, MLVU). Click any example below and drag the retention slider — or click any percentage pill — to see the exact visual patch locations selected by one frozen <strong>TokGate</strong> checkpoint and the actual <strong>LLaVA-OV-7B</strong> prediction at every budget.
+            Inspect all <strong>12 qualitative examples directly from our paper</strong> (Main Fig. 5 &amp; Appendix Figs.) across 4 benchmarks (LongVideoBench, Video-MME, MVBench, MLVU). Click any example and drag the retention slider — or click any percentage pill — to see the exact patch locations selected by one frozen <strong>TokGate</strong> checkpoint and the actual <strong>LLaVA-OV-7B</strong> prediction at every budget.
           </p>
         </div>
 
         <div class="lab-panel reveal">
-          <!-- 9-Example Visual Picker Grid -->
+          <!-- 12 Paper Examples Visual Picker Grid (4x3) -->
           <div class="ex-picker-head">
-            <span class="ex-picker-label">Choose a Real Video Example <span class="mono" style="font-weight:600; color:var(--ink-muted);">(9 diverse cases · click to switch instantly)</span></span>
-            <span class="hand-note" style="color: var(--cobalt-deep); font-size: 1.15rem;">Try Snooker Q1 vs. Q2 for the same video!</span>
+            <span class="ex-picker-label">Paper Qualitative Examples <span class="mono" style="font-weight:600; color:var(--ink-muted);">(12 cases from Main &amp; Appendix · click to switch)</span></span>
+            <span class="hand-note" style="color: var(--cobalt-deep); font-size: 1.15rem;">Try Deer (Q1) vs. Red Scarf (Q2) — exact same video!</span>
           </div>
           <div class="ex-picker-grid" id="ex-picker" role="tablist" aria-label="Select video example"></div>
 
@@ -694,15 +694,10 @@
             </div>
           </div>
 
-          <!-- Tabbed Exact Paper Tables -->
+          <!-- Main Results Table (Synced with Selected Backbone) -->
           <div style="margin-top: 26px;">
             <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom: 10px;">
-              <strong style="font-size:0.96rem;">Exact Paper Tables</strong>
-              <div class="segmented" id="paper-table-tabs">
-                <button class="seg-btn active" data-tbl="main">Main Table (Selected Backbone)</button>
-                <button class="seg-btn" data-tbl="ablation">Ablation (Table 3)</button>
-                <button class="seg-btn" data-tbl="removal">1% Causal Removal (Table 4)</button>
-              </div>
+              <strong style="font-size:0.96rem;">Main Results Table <span style="font-weight:500; color:var(--ink-muted);">(8-Benchmark Avg. Accuracy % · switch backbone tabs above)</span></strong>
             </div>
             <div class="table-wrap" id="paper-table-container"></div>
           </div>

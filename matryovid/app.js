@@ -651,7 +651,7 @@
         statAcc.style.color = 'var(--crimson)';
         statCost.textContent = '98.0%';
         intBar.classList.add('danger');
-        intTitle.textContent = 'Causal Drop Confirmed (Table 1 & 4):';
+        intTitle.textContent = 'Causal Necessity Confirmed:';
         intDesc.innerHTML = 'Deleting only that 1% drops visually-dependent NExT-QA accuracy from <strong>100% → 83.24%</strong> (vs. 99.39% random removal) and flips <strong>8.54%</strong> of Video-MME answers!';
         removeBtn.textContent = '↺ Restore Top-1% Q-Evidence Tokens';
       } else {
@@ -1383,7 +1383,6 @@
     const bbTabs = document.querySelectorAll('[data-bb]');
     const stageTabs = document.querySelectorAll('[data-stage]');
     const spdTabs = document.querySelectorAll('[data-sb]');
-    const tblTabs = document.querySelectorAll('[data-tbl]');
     const chartTitle = document.getElementById('res-chart-title');
     const isoBadge = document.getElementById('res-iso-badge');
     const svg = document.getElementById('res-chart-svg');
@@ -1394,7 +1393,6 @@
     let curBB = 'llava-ov';
     let curStage = 'pre';
     let curSpdBud = '1%';
-    let curTbl = 'main';
 
     function renderAccuracyChart() {
       const bb = D.table2[curBB];
@@ -1484,79 +1482,35 @@
     }
 
     function renderPaperTable() {
-      if (curTbl === 'main') {
-        const bb = D.table2[curBB];
-        const allRows = [
-          ...bb.pre.map((r) => ({ ...r, stage: 'Pre-LLM' })),
-          ...bb.hybrid.map((r) => ({ ...r, stage: 'Pre+In' })),
-        ];
-        tblWrap.innerHTML = `
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Method (${bb.name} · Full ${bb.full.toFixed(2)}% / Blind ${bb.blind.toFixed(2)}%)</th>
-                <th class="left">Stage</th>
-                <th>Q-Aw.</th><th>Train</th>
-                <th>0.5%</th><th>1%</th><th>2%</th><th>5%</th><th>10%</th><th>Avg ↑</th>
+      const bb = D.table2[curBB];
+      const allRows = [
+        ...bb.pre.map((r) => ({ ...r, stage: 'Pre-LLM' })),
+        ...bb.hybrid.map((r) => ({ ...r, stage: 'Pre+In' })),
+      ];
+      tblWrap.innerHTML = `
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Method (${bb.name} · Full ${bb.full.toFixed(2)}% / Blind ${bb.blind.toFixed(2)}%)</th>
+              <th class="left">Stage</th>
+              <th>Q-Aw.</th><th>Train</th>
+              <th>0.5%</th><th>1%</th><th>2%</th><th>5%</th><th>10%</th><th>Avg ↑</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${allRows.map((r) => `
+              <tr class="${r.ours ? 'ours-tr' : ''}">
+                <td>${r.name}</td>
+                <td class="left" style="color:var(--ink-muted);">${r.stage}</td>
+                <td>${r.qa ? '✓' : '×'}</td>
+                <td>${r.tr ? '✓' : '×'}</td>
+                ${r.v.map((x) => `<td>${x.toFixed(2)}</td>`).join('')}
+                <td><strong>${r.avg.toFixed(2)}</strong></td>
               </tr>
-            </thead>
-            <tbody>
-              ${allRows.map((r) => `
-                <tr class="${r.ours ? 'ours-tr' : ''}">
-                  <td>${r.name}</td>
-                  <td class="left" style="color:var(--ink-muted);">${r.stage}</td>
-                  <td>${r.qa ? '✓' : '×'}</td>
-                  <td>${r.tr ? '✓' : '×'}</td>
-                  ${r.v.map((x) => `<td>${x.toFixed(2)}</td>`).join('')}
-                  <td><strong>${r.avg.toFixed(2)}</strong></td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        `;
-      } else if (curTbl === 'ablation') {
-        tblWrap.innerHTML = `
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Ablation Variant (LLaVA-OV-7B · 8-Bench Avg %)</th>
-                <th>Q-Evid.</th><th>Meta (M=8)</th><th>Matry.</th><th>Multi-Gran.</th>
-                <th>0.5%</th><th>1%</th><th>2%</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${D.ablation.map((r) => `
-                <tr class="${r.ours ? 'ours-tr' : ''}">
-                  <td>${r.name}</td>
-                  <td>${r.qe ? '✓' : '×'}</td><td>${r.mtok ? '✓' : '×'}</td><td>${r.mat ? '✓' : '×'}</td><td>${r.mgran ? '✓' : '×'}</td>
-                  <td>${r.b05.toFixed(2)}</td><td>${r.b1.toFixed(2)}</td><td>${r.b2.toFixed(2)}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        `;
-      } else {
-        tblWrap.innerHTML = `
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Removed Top-1% Selector (Video-MME · 2,700 Qs · 99% tokens kept)</th>
-                <th>All Acc ↓</th><th>Orig. Flip ↑</th><th>Vis. Dep. Flip ↑</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${D.removalTest.map((r) => `
-                <tr class="${r.ours ? 'ours-tr' : ''}">
-                  <td>${r.name}</td>
-                  <td>${r.acc.toFixed(2)}%</td>
-                  <td>${r.origFlip.toFixed(2)}%</td>
-                  <td>${r.visFlip.toFixed(2)}%</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        `;
-      }
+            `).join('')}
+          </tbody>
+        </table>
+      `;
     }
 
     bbTabs.forEach((btn) => {
@@ -1564,7 +1518,7 @@
         curBB = btn.dataset.bb;
         bbTabs.forEach((b) => b.classList.toggle('active', b === btn));
         renderAccuracyChart();
-        if (curTbl === 'main') renderPaperTable();
+        renderPaperTable();
       });
     });
 
@@ -1581,14 +1535,6 @@
         curSpdBud = btn.dataset.sb;
         spdTabs.forEach((b) => b.classList.toggle('active', b === btn));
         renderSpeedupBars();
-      });
-    });
-
-    tblTabs.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        curTbl = btn.dataset.tbl;
-        tblTabs.forEach((b) => b.classList.toggle('active', b === btn));
-        renderPaperTable();
       });
     });
 

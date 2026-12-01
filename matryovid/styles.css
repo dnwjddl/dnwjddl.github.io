@@ -677,7 +677,7 @@ input[type="range"]::-moz-range-thumb {
 
 .ex-picker-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 7px;
   margin-bottom: 12px;
 }
@@ -685,8 +685,8 @@ input[type="range"]::-moz-range-thumb {
 .ex-card {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 8px 5px 5px;
+  gap: 7px;
+  padding: 5px 7px 5px 5px;
   border-radius: 10px;
   border: 1.5px solid var(--border);
   background: var(--surface-subtle);
@@ -710,8 +710,8 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .ex-card-thumb {
-  width: 54px;
-  height: 32px;
+  width: 48px;
+  height: 29px;
   border-radius: 5px;
   overflow: hidden;
   flex-shrink: 0;
@@ -731,7 +731,7 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .ex-card-title {
-  font-size: 0.8rem;
+  font-size: 0.77rem;
   font-weight: 800;
   color: var(--ink);
   line-height: 1.2;
