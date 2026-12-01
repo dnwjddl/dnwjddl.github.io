@@ -259,13 +259,24 @@ section:last-of-type {
 }
 
 .authors-row {
+  max-width: 780px;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px 18px;
-  font-size: 1rem;
+  gap: 8px 22px;
+  font-size: 1.02rem;
   font-weight: 600;
   color: var(--ink);
+}
+
+.authors-row a {
+  color: var(--ink);
+  transition: color 0.15s ease;
+}
+
+.authors-row a:hover {
+  color: var(--cobalt-deep);
+  text-decoration: underline;
 }
 
 .authors-row sup {
@@ -275,8 +286,10 @@ section:last-of-type {
 }
 
 .affiliations-row {
-  font-size: 0.88rem;
-  color: var(--ink-muted);
+  margin-top: 4px;
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
 }
 
 .hero-actions {
