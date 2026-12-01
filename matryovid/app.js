@@ -76,6 +76,421 @@
   })();
 
   // =========================================================================
+  // Shared High-DPI Real Token Patch Canvas Renderer (14x14 SigLIP Grid)
+  // =========================================================================
+  const EX_BUDGET_KEYS = ['0.5', '1', '2', '5', '10', '100'];
+  const EX_BUDGET_META = {
+    '0.5': { label: '0.5%', rule: 'Adaptive Quota (r=1)', spd: '10.7×', ms: '17.9 ms' },
+    '1':   { label: '1%',   rule: 'Adaptive Quota (r=1)', spd: '10.7×', ms: '17.9 ms' },
+    '2':   { label: '2%',   rule: 'Adaptive Merge (r=2)', spd: '10.1×', ms: '18.9 ms' },
+    '5':   { label: '5%',   rule: 'Adaptive Merge (r=4)', spd: '8.6×',  ms: '22.2 ms' },
+    '10':  { label: '10%',  rule: 'Adaptive Merge (r=8)', spd: '6.4×',  ms: '29.9 ms' },
+    '100': { label: '100%', rule: 'Full Uncompressed',    spd: '1.0×',  ms: '191.1 ms' },
+  };
+  const LETTERS = ['A', 'B', 'C', 'D', 'E'];
+
+  function getOptionText(ex, letter) {
+    const idx = LETTERS.indexOf(letter);
+    if (idx < 0 || !ex.options || !ex.options[idx]) return letter || '?';
+    return ex.options[idx];
+  }
+
+  function renderBudgetTokenCanvas(canvas, img, ex, slot, budgetKey, opts = {}) {
+    if (!canvas) return;
+    const targetW = opts.width || 560;
+    const aspect = ex.aspect || (16 / 9);
+    const targetH = Math.round(targetW / aspect);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const cw = W / 14, ch = H / 14;
+    const showGrid = opts.showGrid !== false;
+    const colorTiers = opts.colorTiers !== false;
+    const scaleLw = targetW >= 760 ? 1.35 : 1.0;
+
+    ctx.clearRect(0, 0, W, H);
+    if (img) {
+      ctx.drawImage(img, 0, 0, W, H);
+    } else {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    if (budgetKey === '100') {
+      if (showGrid) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+        ctx.lineWidth = 0.8 * scaleLw;
+        for (let g = 1; g < 14; g++) {
+          ctx.beginPath(); ctx.moveTo(g * cw, 0); ctx.lineTo(g * cw, H); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, g * ch); ctx.lineTo(W, g * ch); ctx.stroke();
+        }
+      }
+      return;
+    }
+
+    // Dim unselected background
+    ctx.fillStyle = 'rgba(11, 17, 30, 0.72)';
+    ctx.fillRect(0, 0, W, H);
+
+    if (showGrid) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 0.75 * scaleLw;
+      for (let g = 1; g < 14; g++) {
+        ctx.beginPath(); ctx.moveTo(g * cw, 0); ctx.lineTo(g * cw, H); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, g * ch); ctx.lineTo(W, g * ch); ctx.stroke();
+      }
+    }
+
+    const bEntry = ex.budgets[budgetKey];
+    const cells = (bEntry && bEntry.cells && bEntry.cells[slot]) || [];
+    if (!cells.length) return;
+
+    const coreSet = new Set([
+      ...((ex.budgets['0.5'] && ex.budgets['0.5'].cells[slot]) || []),
+      ...((ex.budgets['1'] && ex.budgets['1'].cells[slot]) || []),
+    ]);
+    const midSet = new Set([
+      ...((ex.budgets['2'] && ex.budgets['2'].cells[slot]) || []),
+      ...((ex.budgets['5'] && ex.budgets['5'].cells[slot]) || []),
+    ]);
+
+    // First pass: crisp bright pixels for all selected cells
+    if (img) {
+      const iw = img.naturalWidth, ih = img.naturalHeight;
+      for (const cellIdx of cells) {
+        const rr = Math.floor(cellIdx / 14);
+        const cc = cellIdx % 14;
+        ctx.drawImage(
+          img,
+          (cc / 14) * iw, (rr / 14) * ih, iw / 14, ih / 14,
+          cc * cw, rr * ch, cw, ch
+        );
+      }
+    }
+
+    // Second pass: crisp borders (draw broader tiers first, core gold on top!)
+    const ordered = cells.slice().sort((a, b) => {
+      const ta = coreSet.has(a) ? 2 : (midSet.has(a) ? 1 : 0);
+      const tb = coreSet.has(b) ? 2 : (midSet.has(b) ? 1 : 0);
+      return ta - tb;
+    });
+
+    for (const cellIdx of ordered) {
+      const rr = Math.floor(cellIdx / 14);
+      const cc = cellIdx % 14;
+      const x = cc * cw, y = rr * ch;
+      let stroke = '#f59e0b';
+      let lw = 2.2 * scaleLw;
+      if (colorTiers) {
+        if (coreSet.has(cellIdx)) {
+          stroke = '#f59e0b';
+          lw = 2.4 * scaleLw;
+        } else if (midSet.has(cellIdx)) {
+          stroke = '#2563eb';
+          lw = 1.9 * scaleLw;
+        } else {
+          stroke = '#38bdf8';
+          lw = 1.65 * scaleLw;
+        }
+      }
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lw;
+      ctx.strokeRect(x + 0.6, y + 0.6, cw - 1.2, ch - 1.2);
+    }
+  }
+
+  // =========================================================================
+  // Flagship Lab 1: Multi-Example Interactive Percentage Explorer (0.5%–100%)
+  // =========================================================================
+  function initMultiExampleExplorer() {
+    const examples = D.budgetExamples;
+    if (!examples || !examples.length) return;
+
+    const pickerEl = document.getElementById('ex-picker');
+    const metaEl = document.getElementById('ex-meta-row');
+    const qEl = document.getElementById('ex-question');
+    const optsEl = document.getElementById('ex-options');
+    const verdictEl = document.getElementById('ex-verdict-card');
+    const pillsEl = document.getElementById('ex-budget-pills');
+    const sliderEl = document.getElementById('ex-budget-slider');
+    const sweepBtn = document.getElementById('ex-sweep-btn');
+    const tierToggle = document.getElementById('ex-tier-toggle');
+    const gridToggle = document.getElementById('ex-grid-toggle');
+    const framesStrip = document.getElementById('ex-frames-strip');
+    const statsEl = document.getElementById('ex-telemetry-stats');
+    const legendEl = document.getElementById('ex-tier-legend');
+    const insightEl = document.getElementById('ex-insight-box');
+
+    // Zoom modal nodes
+    const modalEl = document.getElementById('ex-zoom-modal');
+    const zoomTitle = document.getElementById('ex-zoom-title');
+    const zoomSub = document.getElementById('ex-zoom-sub');
+    const zoomPills = document.getElementById('ex-zoom-pills');
+    const zoomClose = document.getElementById('ex-zoom-close');
+    const zoomCanvas = document.getElementById('ex-zoom-canvas');
+    const zoomVerdict = document.getElementById('ex-zoom-verdict');
+
+    if (!pickerEl || !framesStrip) return;
+
+    let activeExIdx = 0;
+    let activeBudIdx = 1; // default: 1%
+    let sweeping = false;
+    let sweepTimer = null;
+    let zoomSlot = null;
+    let renderToken = 0;
+
+    function preloadExample(ex) {
+      ex.frames.forEach((f) => loadImage(f.src));
+    }
+
+    function stopSweep() {
+      if (!sweeping) return;
+      clearInterval(sweepTimer);
+      sweeping = false;
+      sweepBtn.textContent = '▶ Animate 0.5% → 100%';
+    }
+
+    function renderPicker() {
+      pickerEl.innerHTML = examples.map((ex, i) => `
+        <button type="button" class="ex-card ${i === activeExIdx ? 'active' : ''}" data-ex-idx="${i}" role="tab" aria-selected="${i === activeExIdx}">
+          <div class="ex-card-thumb"><img src="${ex.thumb}" alt="${ex.title}" loading="lazy" /></div>
+          <div class="ex-card-body">
+            <div class="ex-card-title">${ex.title}</div>
+            <div class="ex-card-sub">
+              <span class="ex-mini-tag ${ex.badgeTone}">${ex.badge}</span>
+              <span>${ex.bench}</span>
+            </div>
+          </div>
+        </button>
+      `).join('');
+
+      pickerEl.querySelectorAll('[data-ex-idx]').forEach((btn) => {
+        const idx = Number(btn.dataset.exIdx);
+        btn.addEventListener('mouseenter', () => preloadExample(examples[idx]));
+        btn.addEventListener('click', () => {
+          if (activeExIdx === idx) return;
+          stopSweep();
+          activeExIdx = idx;
+          renderPicker();
+          renderActiveExample();
+        });
+      });
+    }
+
+    function renderBudgetPills(container, ex) {
+      container.innerHTML = EX_BUDGET_KEYS.map((bk, idx) => {
+        const b = ex.budgets[bk];
+        const isAct = idx === activeBudIdx;
+        const lbl = bk === '100' ? '100% Full' : `${bk}%`;
+        return `
+          <button type="button" class="ex-bpill ${isAct ? 'active' : ''}" data-bidx="${idx}" title="LLaVA-OV-7B at ${lbl}: ${b.correct ? 'Correct' : 'Wrong'} (${b.pred})">
+            <span>${lbl}</span>
+            <span class="bp-dot ${b.correct ? 'ok' : 'err'}">${b.correct ? '✓' : '✗'}</span>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-bidx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          stopSweep();
+          activeBudIdx = Number(btn.dataset.bidx);
+          sliderEl.value = String(activeBudIdx);
+          renderActiveExample();
+        });
+      });
+    }
+
+    async function renderZoomModal() {
+      if (zoomSlot === null || !modalEl || modalEl.hidden) return;
+      const ex = examples[activeExIdx];
+      const bk = EX_BUDGET_KEYS[activeBudIdx];
+      const b = ex.budgets[bk];
+      const fMeta = ex.frames[zoomSlot];
+      const fCount = bk === '100' ? 196 : ((b.cells && b.cells[zoomSlot] && b.cells[zoomSlot].length) || 0);
+
+      zoomTitle.textContent = `${ex.title} — ${fMeta.label}${fMeta.time ? ` (${fMeta.time})` : ''}`;
+      zoomSub.textContent = `Budget: ${EX_BUDGET_META[bk].label} · Selected in this frame: ${fCount} / 196 tokens · Total across 32 frames: ${b.total.toLocaleString()} / 6,272`;
+      renderBudgetPills(zoomPills, ex);
+
+      const predTxt = getOptionText(ex, b.pred);
+      zoomVerdict.innerHTML = `<strong style="color:${b.correct ? 'var(--emerald)' : 'var(--crimson)'};">${b.correct ? '✓ Correct' : '✗ Wrong'} at ${EX_BUDGET_META[bk].label}: (${b.pred}) ${predTxt}</strong> <span style="color:var(--ink-muted);">· GT: (${ex.gt}) ${getOptionText(ex, ex.gt)}</span>`;
+
+      const img = await loadImage(fMeta.src);
+      renderBudgetTokenCanvas(zoomCanvas, img, ex, zoomSlot, bk, {
+        width: 896,
+        showGrid: gridToggle.checked,
+        colorTiers: tierToggle.checked,
+      });
+    }
+
+    function openZoom(slot) {
+      zoomSlot = slot;
+      modalEl.hidden = false;
+      document.body.style.overflow = 'hidden';
+      renderZoomModal();
+    }
+
+    function closeZoom() {
+      zoomSlot = null;
+      modalEl.hidden = true;
+      document.body.style.overflow = '';
+    }
+
+    async function renderActiveExample() {
+      const myTok = ++renderToken;
+      const ex = examples[activeExIdx];
+      const bk = EX_BUDGET_KEYS[activeBudIdx];
+      const b = ex.budgets[bk];
+      const bMeta = EX_BUDGET_META[bk];
+      const fullB = ex.budgets['100'];
+
+      // Meta badges + question + options
+      metaEl.innerHTML = `
+        <span class="badge badge-neutral">${ex.bench}</span>
+        <span class="badge badge-${ex.badgeTone}">${ex.category}</span>
+        <span class="badge badge-neutral">${ex.baseNote}</span>
+      `;
+      qEl.innerHTML = 'Q: ' + ex.questionHtml;
+
+      optsEl.innerHTML = ex.options.map((opt, idx) => {
+        const L = LETTERS[idx];
+        const isGT = L === ex.gt;
+        const isPred = L === b.pred;
+        let cls = 'ex-opt-chip';
+        if (isPred && b.correct) cls += ' is-pred-ok';
+        else if (isPred && !b.correct) cls += ' is-pred-err';
+        else if (isGT) cls += ' is-gt';
+        return `<span class="${cls}">(${L}) ${opt}${isGT ? ' ✓' : ''}</span>`;
+      }).join('');
+
+      // Live LLaVA-OV-7B Verdict Card
+      const predTxt = getOptionText(ex, b.pred);
+      const gtTxt = getOptionText(ex, ex.gt);
+      verdictEl.className = `ex-verdict-right ${b.correct ? 'ok' : 'err'}`;
+      verdictEl.innerHTML = `
+        <span class="ex-verdict-k">LLaVA-OV-7B @ ${bk === '100' ? 'Full 100%' : `MatryoVid ${bk}%`}</span>
+        <div class="ex-verdict-main">${b.correct ? '✓' : '✗'} (${b.pred}) ${predTxt}</div>
+        <div class="ex-verdict-cmp">
+          <span>GT: <strong>(${ex.gt})</strong></span>
+          <span>· Full 100%: <strong style="color:${fullB.correct ? 'var(--emerald)' : 'var(--crimson)'};">${fullB.correct ? '✓' : '✗'} (${fullB.pred})</strong></span>
+          <span>· Blind: <strong style="color:${ex.blind.correct ? 'var(--emerald)' : 'var(--crimson)'};">${ex.blind.correct ? '✓' : '✗'} (${ex.blind.pred})</strong></span>
+        </div>
+      `;
+
+      renderBudgetPills(pillsEl, ex);
+      sliderEl.value = String(activeBudIdx);
+
+      // Build 5-frame grid DOM if example changed or empty
+      if (framesStrip.dataset.exId !== ex.id) {
+        framesStrip.dataset.exId = ex.id;
+        framesStrip.innerHTML = ex.frames.map((f, slot) => `
+          <div class="ex-frame-card" data-slot="${slot}" title="Click to zoom ${f.label}">
+            <canvas id="ex-canvas-${slot}" width="560" height="315"></canvas>
+            <span class="frame-tag">${f.label}${f.time ? ` · ${f.time}` : ''}</span>
+            <span class="ex-frame-count" id="ex-fcount-${slot}"></span>
+            <span class="ex-zoom-hint">Zoom ⤢</span>
+          </div>
+        `).join('');
+        framesStrip.querySelectorAll('[data-slot]').forEach((card) => {
+          card.addEventListener('click', () => openZoom(Number(card.dataset.slot)));
+        });
+      }
+
+      // Telemetry & Insight
+      const shownCount = bk === '100'
+        ? 5 * 196
+        : b.cells.reduce((acc, arr) => acc + arr.length, 0);
+      statsEl.innerHTML = `
+        <div><span>Kept:</span> ${b.total.toLocaleString()} / 6,272 tok (${bMeta.label})</div>
+        <div><span>In 5 shown frames:</span> ${shownCount} tok</div>
+        <div><span>Rule:</span> ${bMeta.rule}</div>
+        <div><span>H100 Prefill:</span> ${bMeta.spd} (${bMeta.ms})</div>
+      `;
+      if (legendEl) {
+        legendEl.style.opacity = (bk === '100' || !tierToggle.checked) ? '0.45' : '1';
+      }
+      insightEl.innerHTML = `<strong>What TokGate sees here:</strong> ${ex.insight}`;
+
+      // Load all 5 frame images and draw live
+      const imgs = await Promise.all(ex.frames.map((f) => loadImage(f.src)));
+      if (myTok !== renderToken) return;
+
+      for (let slot = 0; slot < ex.frames.length; slot++) {
+        const cvs = document.getElementById(`ex-canvas-${slot}`);
+        const badgeEl = document.getElementById(`ex-fcount-${slot}`);
+        const cnt = bk === '100' ? 196 : (b.cells[slot] ? b.cells[slot].length : 0);
+        if (badgeEl) {
+          badgeEl.textContent = bk === '100' ? 'Full (196)' : `${cnt} tok`;
+          badgeEl.className = 'ex-frame-count' + (bk === '100' ? ' full' : (cnt === 0 ? ' zero' : ''));
+        }
+        renderBudgetTokenCanvas(cvs, imgs[slot], ex, slot, bk, {
+          width: 560,
+          showGrid: gridToggle.checked,
+          colorTiers: tierToggle.checked,
+        });
+      }
+
+      if (zoomSlot !== null && modalEl && !modalEl.hidden) {
+        renderZoomModal();
+      }
+    }
+
+    sliderEl.addEventListener('input', () => {
+      stopSweep();
+      activeBudIdx = Number(sliderEl.value);
+      renderActiveExample();
+    });
+
+    tierToggle.addEventListener('change', renderActiveExample);
+    gridToggle.addEventListener('change', renderActiveExample);
+
+    sweepBtn.addEventListener('click', () => {
+      if (sweeping) {
+        stopSweep();
+        return;
+      }
+      sweeping = true;
+      sweepBtn.textContent = '⏸ Stop Sweep';
+      activeBudIdx = 0;
+      sliderEl.value = '0';
+      renderActiveExample();
+      sweepTimer = setInterval(() => {
+        activeBudIdx = (activeBudIdx + 1) % EX_BUDGET_KEYS.length;
+        sliderEl.value = String(activeBudIdx);
+        renderActiveExample();
+      }, 1150);
+    });
+
+    if (zoomClose) zoomClose.addEventListener('click', closeZoom);
+    if (modalEl) {
+      modalEl.addEventListener('click', (ev) => {
+        if (ev.target === modalEl) closeZoom();
+      });
+    }
+    document.addEventListener('keydown', (ev) => {
+      if (!modalEl || modalEl.hidden) return;
+      if (ev.key === 'Escape') {
+        closeZoom();
+      } else if (ev.key === 'ArrowRight') {
+        zoomSlot = (zoomSlot + 1) % examples[activeExIdx].frames.length;
+        renderZoomModal();
+      } else if (ev.key === 'ArrowLeft') {
+        const n = examples[activeExIdx].frames.length;
+        zoomSlot = (zoomSlot - 1 + n) % n;
+        renderZoomModal();
+      }
+    });
+
+    renderPicker();
+    renderActiveExample();
+    // Gently preload the 2nd example in background for instant first click
+    if (examples[1]) setTimeout(() => preloadExample(examples[1]), 600);
+  }
+
+  // =========================================================================
   // 0. Video Chapter Bar
   // =========================================================================
   function initVideoChapters() {
@@ -447,7 +862,7 @@
   }
 
   // =========================================================================
-  // 3. Lab 3: Animated TokGate Architecture + Matryoshka Multi-Budget Slider
+  // 4. Lab 4: Animated TokGate Architecture + Real Multi-Example Budget Slider
   // =========================================================================
   function initArchitectureLab() {
     const cvs = document.getElementById('arch-canvas');
@@ -460,20 +875,37 @@
     const sweepBtn = document.getElementById('arch-sweep-btn');
     const modeBtns = document.querySelectorAll('[data-mode]');
     const agnBars = document.getElementById('agnostic-bars');
+    const exPillsWrap = document.getElementById('arch-example-pills');
 
+    const examples = D.budgetExamples || [];
     const budgetsMeta = [
-      { label: '0.5%', pct: 0.5, r: 1, acc: '52.3%', spd: '10.7×', ms: '17.9 ms', keepMul: 0.65, desc: 'Ultra-extreme 0.5%: prefix s₁ isolates only the single highest-signal core patches (~17.9 ms prefill).' },
-      { label: '1%', pct: 1, r: 1, acc: '53.9%', spd: '10.7×', ms: '17.9 ms', keepMul: 1.0, desc: 'At γ = 1%, prefix s₁ locks tightly onto the hair & blue coat (~17.9 ms total prefill vs 191.1 ms Full).' },
-      { label: '2%', pct: 2, r: 2, acc: '55.0%', spd: '10.1×', ms: '18.9 ms', keepMul: 1.8, desc: 'At γ = 2%, prefix s₂ (top-2 meta-tokens) matches prior 10% baselines — 5× fewer tokens!' },
-      { label: '5%', pct: 5, r: 4, acc: '56.1%', spd: '8.6×', ms: '22.2 ms', keepMul: 3.4, desc: 'At γ = 5%, prefix s₄ brings in clean surrounding person & pose context (98.8% full recovery).' },
-      { label: '10%', pct: 10, r: 8, acc: '56.6%', spd: '6.4×', ms: '29.9 ms', keepMul: 5.8, desc: 'At γ = 10%, all M = 8 meta-tokens (s₈) give broad scene coverage (99.7% of full-token accuracy!).' },
+      { key: '0.5', label: '0.5%', pct: 0.5, r: 1, acc: '52.3%', spd: '10.7×', ms: '17.9 ms', keepMul: 0.65, desc: 'Ultra-extreme 0.5%: prefix s₁ isolates only the single highest-signal core patches (~17.9 ms prefill).' },
+      { key: '1',   label: '1%',   pct: 1,   r: 1, acc: '53.9%', spd: '10.7×', ms: '17.9 ms', keepMul: 1.0,  desc: 'At γ = 1%, prefix s₁ locks tightly onto the core causal visual evidence (~17.9 ms prefill vs 191.1 ms Full).' },
+      { key: '2',   label: '2%',   pct: 2,   r: 2, acc: '55.0%', spd: '10.1×', ms: '18.9 ms', keepMul: 1.8,  desc: 'At γ = 2%, prefix s₂ (top-2 meta-tokens) matches prior 10% baselines — 5× fewer tokens!' },
+      { key: '5',   label: '5%',   pct: 5,   r: 4, acc: '56.1%', spd: '8.6×',  ms: '22.2 ms', keepMul: 3.4,  desc: 'At γ = 5%, prefix s₄ brings in clean surrounding subject & temporal context (98.8% full recovery).' },
+      { key: '10',  label: '10%',  pct: 10,  r: 8, acc: '56.6%', spd: '6.4×',  ms: '29.9 ms', keepMul: 5.8,  desc: 'At γ = 10%, all M = 8 meta-tokens (s₈) give broad scene coverage (99.7% of full-token accuracy!).' },
     ];
 
     let mode = 'aware'; // 'aware' | 'agnostic'
     let bIdx = 1;
+    let exIdx = 0;
     let sweeping = false;
     let sweepTimer = null;
-    const hairImgs = [0, 1, 2, 3].map((k) => loadImage(`./assets/frames/hair_${k}.jpg`));
+    let previewTok = 0;
+
+    function renderExPills() {
+      if (!exPillsWrap || !examples.length) return;
+      exPillsWrap.innerHTML = examples.map((ex, idx) => `
+        <button type="button" class="arch-ex-pill ${idx === exIdx ? 'active' : ''}" data-arch-ex="${idx}">${ex.short}</button>
+      `).join('');
+      exPillsWrap.querySelectorAll('[data-arch-ex]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          exIdx = Number(btn.dataset.archEx);
+          renderExPills();
+          updateReadouts();
+        });
+      });
+    }
 
     // Render Query-Agnostic bars
     if (agnBars) {
@@ -490,23 +922,42 @@
     }
 
     async function drawPreviewFrames() {
+      if (!examples.length) return;
+      const myTok = ++previewTok;
       const m = budgetsMeta[bIdx];
-      const imgs = await Promise.all(hairImgs);
-      const keepN = Math.round(HAIR_RANKED.coreCount * m.keepMul);
+      const ex = examples[exIdx];
+      const imgs = await Promise.all(ex.frames.map((f) => loadImage(f.src)));
+      if (myTok !== previewTok) return;
 
-      for (let k = 0; k < 4; k++) {
+      for (let k = 0; k < 5; k++) {
         const fc = document.getElementById(`arch-frame-${k}`);
+        const ftag = document.getElementById(`arch-ftag-${k}`);
+        if (ftag && ex.frames[k]) ftag.textContent = ex.frames[k].label;
         if (!fc || !imgs[k]) continue;
-        const ctx = fc.getContext('2d');
-        const W = fc.width, H = fc.height, cw = W / 14, ch = H / 14;
-        ctx.drawImage(imgs[k], 0, 0, W, H);
-        ctx.fillStyle = mode === 'aware' ? 'rgba(12, 18, 32, 0.72)' : 'rgba(248, 250, 252, 0.68)';
-        ctx.fillRect(0, 0, W, H);
 
-        if (mode === 'agnostic') {
-          const base = D.agnosticCells[k];
+        if (mode === 'aware') {
+          renderBudgetTokenCanvas(fc, imgs[k], ex, k, m.key, {
+            width: 320,
+            showGrid: true,
+            colorTiers: true,
+          });
+        } else {
+          // Query-Agnostic broad visual coverage visualization on active real frames
+          const targetW = 320;
+          const targetH = Math.round(targetW / (ex.aspect || (16 / 9)));
+          if (fc.width !== targetW || fc.height !== targetH) {
+            fc.width = targetW;
+            fc.height = targetH;
+          }
+          const ctx = fc.getContext('2d');
+          const W = fc.width, H = fc.height, cw = W / 14, ch = H / 14;
+          ctx.drawImage(imgs[k], 0, 0, W, H);
+          ctx.fillStyle = 'rgba(248, 250, 252, 0.70)';
+          ctx.fillRect(0, 0, W, H);
+
+          const base = D.agnosticCells[k % D.agnosticCells.length];
           const extra = Math.round(m.pct * 1.4);
-          const r = mulberry32(400 + k);
+          const r = mulberry32(400 + exIdx * 31 + k);
           const cells = base.slice();
           while (cells.length < Math.min(48, Math.max(6, Math.round(base.length * m.keepMul * 0.75) + extra))) {
             cells.push([1 + Math.floor(r() * 12), 1 + Math.floor(r() * 11)]);
@@ -523,33 +974,26 @@
             ctx.lineWidth = 1.8;
             ctx.strokeRect(x + 0.5, y + 0.5, cw - 1, ch - 1);
           }
-        } else {
-          for (const o of HAIR_RANKED.byFrame[k]) {
-            if (o.rank >= keepN) continue;
-            const x = o.gx * cw, y = o.gy * ch;
-            ctx.drawImage(
-              imgs[k],
-              (o.gx / 14) * imgs[k].naturalWidth, (o.gy / 14) * imgs[k].naturalHeight,
-              imgs[k].naturalWidth / 14, imgs[k].naturalHeight / 14,
-              x, y, cw, ch
-            );
-            ctx.strokeStyle = o.isCore ? '#f59e0b' : '#3b82f6';
-            ctx.lineWidth = o.isCore ? 2 : 1.3;
-            ctx.strokeRect(x + 0.5, y + 0.5, cw - 1, ch - 1);
-          }
         }
       }
     }
 
     function updateReadouts() {
       const m = budgetsMeta[bIdx];
+      const ex = examples[exIdx];
       badge.textContent = `γ = ${m.label} · Prefix r = ${m.r}`;
       if (mode === 'aware') {
-        promptEl.textContent = '"What kind of hairstyle does the person wearing a blue coat have?"';
+        promptEl.textContent = ex ? `"${ex.question}"` : '"What kind of hairstyle does the person wearing a blue coat have?"';
         accEl.textContent = m.acc;
         accEl.style.color = 'var(--cobalt-deep)';
         spdEl.textContent = m.spd;
-        expEl.textContent = m.desc;
+        if (ex) {
+          const b = ex.budgets[m.key];
+          const pTxt = getOptionText(ex, b.pred);
+          expEl.innerHTML = `${m.desc} <strong style="color:${b.correct ? 'var(--emerald)' : 'var(--crimson)'};">This clip: ${b.correct ? '✓' : '✗'} (${b.pred}) ${pTxt}</strong>`;
+        } else {
+          expEl.textContent = m.desc;
+        }
       } else {
         promptEl.textContent = '"Describe the video"  (generic prompt · zero retraining!)';
         accEl.textContent = m.pct === 1 ? '52.8%' : m.acc;
@@ -634,7 +1078,8 @@
       ctx.fillStyle = accent;
       ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(mode === 'aware' ? '"Blue coat hair?"' : '"Describe video"', 91, 276);
+      const shortPrompt = examples[exIdx] ? `"${examples[exIdx].short}?"` : '"Blue coat hair?"';
+      ctx.fillText(mode === 'aware' ? shortPrompt : '"Describe video"', 91, 276);
 
       drawFlowArrow(160, 125, 200, 125, '#475569');
 
@@ -775,6 +1220,7 @@
       }, 1150);
     });
 
+    renderExPills();
     updateReadouts();
     requestAnimationFrame(renderArchCanvas);
   }
@@ -1207,6 +1653,7 @@
   // Boot all modules cleanly whether DOM is already ready or still loading
   function bootAll() {
     initVideoChapters();
+    initMultiExampleExplorer();
     initQEvidenceLab();
     initQualitativeLab();
     initArchitectureLab();

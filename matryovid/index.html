@@ -27,10 +27,11 @@
       </a>
       <nav class="nav-links" aria-label="Page sections">
         <a href="#video">Explainer</a>
+        <a href="#explorer">Live Explorer</a>
         <a href="#qevidence">Q-Evidence</a>
-        <a href="#qualitative">Token Inspector</a>
+        <a href="#qualitative">Baselines</a>
         <a href="#architecture">TokGate</a>
-        <a href="#dynamic">Dynamic Token</a>
+        <a href="#dynamic">Dynamic</a>
         <a href="#results">Results</a>
         <a href="#bibtex">BibTeX</a>
       </nav>
@@ -73,8 +74,8 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
               Watch Explainer (4:08)
             </a>
-            <a class="btn btn-accent" href="#qevidence">
-              Explore Interactive Labs ↓
+            <a class="btn btn-accent" href="#explorer">
+              Try 9 Live Examples (0.5%–100%) ↓
             </a>
             <span class="btn btn-muted" title="Paper PDF link will be added upon release">
               Paper (Coming Soon)
@@ -151,11 +152,93 @@
       </div>
     </section>
 
-    <!-- ==================== LAB 1: Q-EVIDENCE CAUSAL PROBE ==================== -->
-    <section id="qevidence">
+    <!-- ==================== FLAGSHIP LAB 1: MULTI-EXAMPLE PERCENTAGE EXPLORER ==================== -->
+    <section id="explorer">
       <div class="container">
         <div class="section-header reveal">
-          <div class="section-kicker">01 · Motivation &amp; Causal Discovery</div>
+          <div class="section-kicker">01 · Interactive Multi-Example Explorer</div>
+          <h2 class="section-title">Click Any Video &amp; Sweep Token Retention (0.5% → 100%)</h2>
+          <p class="section-lead">
+            Explore <strong>9 real videos</strong> across 4 benchmarks (LongVideoBench, Video-MME, MVBench, MLVU). Click any example below and drag the retention slider — or click any percentage pill — to see the exact visual patch locations selected by one frozen <strong>TokGate</strong> checkpoint and the actual <strong>LLaVA-OV-7B</strong> prediction at every budget.
+          </p>
+        </div>
+
+        <div class="lab-panel reveal">
+          <!-- 9-Example Visual Picker Grid -->
+          <div class="ex-picker-head">
+            <span class="ex-picker-label">Choose a Real Video Example <span class="mono" style="font-weight:600; color:var(--ink-muted);">(9 diverse cases · click to switch instantly)</span></span>
+            <span class="hand-note" style="color: var(--cobalt-deep); font-size: 1.15rem;">Try Snooker Q1 vs. Q2 for the same video!</span>
+          </div>
+          <div class="ex-picker-grid" id="ex-picker" role="tablist" aria-label="Select video example"></div>
+
+          <!-- Active Question + Options + Real Model Verdict -->
+          <div class="ex-verdict-banner">
+            <div class="ex-verdict-left">
+              <div class="ex-meta-row" id="ex-meta-row"></div>
+              <div class="question-text" id="ex-question"></div>
+              <div class="ex-opt-chips" id="ex-options"></div>
+            </div>
+            <div class="ex-verdict-right" id="ex-verdict-card"></div>
+          </div>
+
+          <!-- Interactive Percentage Controls (Direct Pills + Slider + Animate + Toggles) -->
+          <div class="ex-budget-bar">
+            <div class="ex-budget-top">
+              <div class="ex-budget-pills" id="ex-budget-pills" role="tablist" aria-label="Select retention percentage"></div>
+              <div class="ex-budget-actions">
+                <button class="btn ex-sweep-btn" id="ex-sweep-btn" type="button">▶ Animate 0.5% → 100%</button>
+              </div>
+            </div>
+
+            <div class="ex-slider-row">
+              <div class="ex-slider-wrap">
+                <input type="range" id="ex-budget-slider" min="0" max="5" value="1" step="1" aria-label="Token retention percentage" />
+                <div class="slider-ticks ex-ticks">
+                  <span>0.5% (31)</span>
+                  <span>1% (63)</span>
+                  <span>2% (125)</span>
+                  <span>5% (314)</span>
+                  <span>10% (627)</span>
+                  <span>100% (Full)</span>
+                </div>
+              </div>
+              <div class="ex-toggles">
+                <label class="ex-check">
+                  <input type="checkbox" id="ex-tier-toggle" checked />
+                  <span>Color Matryoshka tiers</span>
+                </label>
+                <label class="ex-check">
+                  <input type="checkbox" id="ex-grid-toggle" checked />
+                  <span>14×14 grid</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5-Frame Real Token Canvas Strip (Click Any Frame to Zoom!) -->
+          <div class="ex-frames-strip" id="ex-frames-strip"></div>
+
+          <!-- Telemetry & Insight Footer -->
+          <div class="ex-telemetry-bar">
+            <div class="ex-telemetry-stats" id="ex-telemetry-stats"></div>
+            <div class="ex-tier-legend" id="ex-tier-legend">
+              <span><span class="legend-dot" style="background:#f59e0b;"></span>Core ≤1%</span>
+              <span><span class="legend-dot" style="background:#2563eb;"></span>Added 2%–5%</span>
+              <span><span class="legend-dot" style="background:#38bdf8;"></span>Added 10%</span>
+              <span style="color:var(--ink-muted);">· Click any frame to zoom</span>
+            </div>
+          </div>
+
+          <div class="ex-insight-box" id="ex-insight-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LAB 2: Q-EVIDENCE CAUSAL PROBE ==================== -->
+    <section id="qevidence" class="section-alt">
+      <div class="container">
+        <div class="section-header reveal">
+          <div class="section-kicker">02 · Motivation &amp; Causal Discovery</div>
           <h2 class="section-title">Interactive Q-Evidence Probe: Three Findings</h2>
           <p class="section-lead">
             Before building a selector, we ask a frozen Video-LLM directly which visual tokens causally drive its answer by optimizing a continuous soft gate <span class="mono">m<sub>j</sub> ∈ [0, 1]</span> per token. Switch across all three findings and drag the causal gate yourself.
@@ -329,11 +412,11 @@
       </div>
     </section>
 
-    <!-- ==================== LAB 2: QUALITATIVE TOKEN INSPECTOR ==================== -->
-    <section id="qualitative" class="section-alt">
+    <!-- ==================== LAB 3: QUALITATIVE TOKEN INSPECTOR ==================== -->
+    <section id="qualitative">
       <div class="container">
         <div class="section-header reveal">
-          <div class="section-kicker">02 · Qualitative Comparison</div>
+          <div class="section-kicker">03 · Qualitative Baseline Comparison</div>
           <h2 class="section-title">Which Visual Tokens Actually Enter the LLM?</h2>
           <p class="section-lead">
             Inspect the real tokens kept by each Pre-LLM compressor prior to the frozen Video-LLM. Notice how untrained baselines scatter even with <strong>10× more tokens (10%)</strong>, while trained baselines at 1% still drift away from fine-grained cues.
@@ -366,11 +449,11 @@
       </div>
     </section>
 
-    <!-- ==================== LAB 3: INSIDE TOKGATE & MATRYOSHKA PLAYGROUND ==================== -->
-    <section id="architecture">
+    <!-- ==================== LAB 4: INSIDE TOKGATE & MATRYOSHKA PLAYGROUND ==================== -->
+    <section id="architecture" class="section-alt">
       <div class="container">
         <div class="section-header reveal">
-          <div class="section-kicker">03 · Method &amp; Live Playground</div>
+          <div class="section-kicker">04 · Method &amp; Live Playground</div>
           <h2 class="section-title">Inside MatryoVid: TokGate &amp; Multi-Granular Matryoshka</h2>
           <p class="section-lead">
             TokGate encodes <strong>M = 8</strong> learnable query meta-tokens, the query, and all visual tokens in a single lightweight pass, producing an <span class="mono">8 × N</span> cosine similarity matrix <span class="mono">S</span>. Nested prefix averages <span class="mono">s<sub>1</sub>, s<sub>2</sub>, s<sub>4</sub>, s<sub>8</sub></span> are distilled from coarse-to-fine Q-Evidence targets (1% → 10%) so <strong>one ranking serves every budget</strong>.
@@ -391,7 +474,13 @@
             <canvas id="arch-canvas" width="1060" height="330"></canvas>
           </div>
 
-          <!-- Live Budget Slider + 4-Frame Real-Time Token Preview -->
+          <!-- Quick Example Switcher for Real TokGate Preview -->
+          <div class="arch-ex-bar">
+            <span class="arch-ex-label">Preview Video:</span>
+            <div class="arch-ex-pills" id="arch-example-pills" role="tablist" aria-label="Select TokGate preview video"></div>
+          </div>
+
+          <!-- Live Budget Slider + 5-Frame Real TokGate Preview -->
           <div class="arch-controls-row">
             <div>
               <div class="slider-box" style="margin-bottom: 14px;">
@@ -409,11 +498,12 @@
                 </div>
               </div>
 
-              <div class="frame-strip-4" style="margin-bottom:0;">
-                <div class="frame-tile"><canvas id="arch-frame-0" width="260" height="195"></canvas><span class="frame-tag">t₁</span></div>
-                <div class="frame-tile"><canvas id="arch-frame-1" width="260" height="195"></canvas><span class="frame-tag">t₂</span></div>
-                <div class="frame-tile"><canvas id="arch-frame-2" width="260" height="195"></canvas><span class="frame-tag">t₃</span></div>
-                <div class="frame-tile"><canvas id="arch-frame-3" width="260" height="195"></canvas><span class="frame-tag">t₄</span></div>
+              <div class="frame-strip-5" id="arch-frames-strip" style="margin-bottom:0;">
+                <div class="frame-tile"><canvas id="arch-frame-0" width="280" height="158"></canvas><span class="frame-tag" id="arch-ftag-0">F1</span></div>
+                <div class="frame-tile"><canvas id="arch-frame-1" width="280" height="158"></canvas><span class="frame-tag" id="arch-ftag-1">F2</span></div>
+                <div class="frame-tile"><canvas id="arch-frame-2" width="280" height="158"></canvas><span class="frame-tag" id="arch-ftag-2">F3</span></div>
+                <div class="frame-tile"><canvas id="arch-frame-3" width="280" height="158"></canvas><span class="frame-tag" id="arch-ftag-3">F4</span></div>
+                <div class="frame-tile"><canvas id="arch-frame-4" width="280" height="158"></canvas><span class="frame-tag" id="arch-ftag-4">F5</span></div>
               </div>
             </div>
 
@@ -456,11 +546,11 @@
       </div>
     </section>
 
-    <!-- ==================== LAB 4: DYNAMIC TOKEN SIMULATOR ==================== -->
-    <section id="dynamic" class="section-alt">
+    <!-- ==================== LAB 5: DYNAMIC TOKEN SIMULATOR ==================== -->
+    <section id="dynamic">
       <div class="container">
         <div class="section-header reveal">
-          <div class="section-kicker">04 · Adaptive Per-Query Budgeting</div>
+          <div class="section-kicker">05 · Adaptive Per-Query Budgeting</div>
           <h2 class="section-title">Dynamic Token: One Ranked Stream, Moving Cutoff Slider</h2>
           <p class="section-lead">
             Questions vary widely in difficulty. Because TokGate ranks all tokens once from core evidence to lower-priority background, adapting the budget simply moves a cutoff slider — stopping early for easy queries and taking more context for hard ones while avoiding tokens that can distract the LLM.
@@ -548,11 +638,11 @@
       </div>
     </section>
 
-    <!-- ==================== LAB 5: RESULTS & SPEEDUP EXPLORER ==================== -->
-    <section id="results">
+    <!-- ==================== LAB 6: RESULTS & SPEEDUP EXPLORER ==================== -->
+    <section id="results" class="section-alt">
       <div class="container">
         <div class="section-header reveal">
-          <div class="section-kicker">05 · Quantitative Benchmarks</div>
+          <div class="section-kicker">06 · Quantitative Benchmarks</div>
           <h2 class="section-title">Accuracy Across 4 Video-LLMs × 8 Benchmarks &amp; H100 Speedup</h2>
           <p class="section-lead">
             A single TokGate checkpoint transfers zero-shot across four distinct Video-LLMs (LLaVA-OV-7B, LLaVA-Video-7B, Qwen2.5-VL-7B, Qwen3-VL-8B) and eight video QA benchmarks — matching prior 10% accuracy with just 2% tokens (<strong>5× fewer tokens</strong>) and accelerating prefill up to <strong>11.6×</strong>.
@@ -621,10 +711,10 @@
     </section>
 
     <!-- ==================== SUMMARY & BIBTEX ==================== -->
-    <section id="summary" class="section-alt">
+    <section id="summary">
       <div class="container">
         <div class="section-header reveal">
-          <div class="section-kicker">06 · Summary of Contributions</div>
+          <div class="section-kicker">07 · Summary of Contributions</div>
           <h2 class="section-title">Key Takeaways</h2>
         </div>
 
@@ -675,6 +765,29 @@
     </section>
 
   </main>
+
+  <!-- Interactive Frame Zoom Modal for Live Explorer -->
+  <div class="ex-zoom-modal" id="ex-zoom-modal" hidden role="dialog" aria-modal="true" aria-label="Zoomed video frame token inspector">
+    <div class="ex-zoom-dialog">
+      <div class="ex-zoom-head">
+        <div>
+          <strong id="ex-zoom-title" style="font-size:1rem; color:var(--ink);"></strong>
+          <div id="ex-zoom-sub" class="mono" style="font-size:0.78rem; color:var(--ink-muted); margin-top:2px;"></div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div class="ex-zoom-pills" id="ex-zoom-pills"></div>
+          <button class="ex-zoom-close" id="ex-zoom-close" type="button" aria-label="Close zoom view">✕ Close</button>
+        </div>
+      </div>
+      <div class="ex-zoom-canvas-wrap">
+        <canvas id="ex-zoom-canvas" width="896" height="504"></canvas>
+      </div>
+      <div class="ex-zoom-foot">
+        <span id="ex-zoom-verdict"></span>
+        <span class="mono" style="font-size:0.76rem; color:var(--ink-muted);">Tip: Use ← / → arrows to switch frames, or click any budget pill above · Esc to close</span>
+      </div>
+    </div>
+  </div>
 
   <footer>
     <div class="container">
