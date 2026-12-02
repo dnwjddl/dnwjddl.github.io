@@ -188,6 +188,7 @@
     const optsEl = document.getElementById('ex-options');
     const verdictEl = document.getElementById('ex-verdict-card');
     const fullInlineEl = document.getElementById('ex-full-verdict-inline');
+    const refSubEl = document.getElementById('ex-ref-sub');
     const refStrip = document.getElementById('ex-ref-strip');
     const topkStrip = document.getElementById('ex-topk-strip');
     const keptHeadline = document.getElementById('ex-kept-headline');
@@ -371,6 +372,9 @@
       }).join('');
 
       // Verdict card
+      const blindHtml = ex.blind
+        ? `<span>· Blind: <strong style="color:${ex.blind.correct ? 'var(--emerald)' : 'var(--crimson)'};">${ex.blind.correct ? '✓' : '✗'} (${ex.blind.pred})</strong></span>`
+        : '';
       verdictEl.className = `ex-verdict-right ${b.correct ? 'ok' : 'err'}`;
       verdictEl.innerHTML = `
         <span class="ex-verdict-k">LLaVA-OV-7B @ γ = ${bk}%</span>
@@ -378,7 +382,7 @@
         <div class="ex-verdict-cmp">
           <span>GT: <strong>(${ex.gt})</strong></span>
           <span>· Full 100%: <strong style="color:${fullB.correct ? 'var(--emerald)' : 'var(--crimson)'};">${fullB.correct ? '✓' : '✗'} (${fullB.pred})</strong></span>
-          <span>· Blind: <strong style="color:${ex.blind.correct ? 'var(--emerald)' : 'var(--crimson)'};">${ex.blind.correct ? '✓' : '✗'} (${ex.blind.pred})</strong></span>
+          ${blindHtml}
         </div>
       `;
 
@@ -420,6 +424,11 @@
       qEl.innerHTML = 'Q: ' + ex.questionHtml;
       fullInlineEl.innerHTML = `<span style="color:${fullB.correct ? 'var(--emerald)' : 'var(--crimson)'};">Full (100%): ${fullB.correct ? '✓' : '✗'} (${fullB.pred}) ${optText(ex, fullB.pred)}</span>`;
       insightEl.innerHTML = `<strong>Paper context:</strong> ${ex.insight}`;
+
+      if (refSubEl) refSubEl.textContent = `(100% · 6,272 visual tokens · ${ex.frames.length} of 32 frames shown)`;
+      const isCols4 = ex.frames.length === 4;
+      refStrip.classList.toggle('cols-4', isCols4);
+      topkStrip.classList.toggle('cols-4', isCols4);
 
       // Row 1: Compact Full Video Reference
       refStrip.innerHTML = ex.frames.map((f) => `

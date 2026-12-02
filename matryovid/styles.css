@@ -630,6 +630,10 @@ section:last-of-type { border-bottom: none; }
   grid-template-columns: repeat(5, 1fr);
   gap: 8px;
 }
+.ref-frames-strip.cols-4 {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
 
 .ref-frame-tile {
   position: relative;
@@ -648,6 +652,10 @@ section:last-of-type { border-bottom: none; }
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 8px;
+}
+.topk-frames-strip.cols-4 {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
 }
 
 .topk-frame-card {
@@ -1152,6 +1160,8 @@ footer {
   .highlight-strip { grid-template-columns: 1fr; }
   .ref-frames-strip,
   .topk-frames-strip { grid-template-columns: repeat(3, 1fr); }
+  .ref-frames-strip.cols-4,
+  .topk-frames-strip.cols-4 { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (max-width: 640px) {
@@ -1168,7 +1178,9 @@ footer {
   }
   .ex-card { flex: 0 0 212px; scroll-snap-align: start; }
   .ref-frames-strip,
-  .topk-frames-strip { grid-template-columns: repeat(2, 1fr); }
+  .topk-frames-strip,
+  .ref-frames-strip.cols-4,
+  .topk-frames-strip.cols-4 { grid-template-columns: repeat(2, 1fr); }
   .cutoff-ticks { flex-wrap: wrap; }
   .cutoff-tick-btn { padding: 4px 8px; font-size: 0.72rem; }
   .nav-links { gap: 14px; }
