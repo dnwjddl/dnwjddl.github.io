@@ -210,7 +210,7 @@
 
     let exIdx = 0;
     let sliderPos = 1.0; // 0=0.5%, 1=1%, 2=2%, 3=5%, 4=10%
-    let viewStyle = 'dropped'; // 'dropped' (video style) | 'veil'
+    let viewStyle = 'veil'; // 'veil' (default) | 'dropped' (video style)
     let animRaf = null;
     let sweeping = false;
     let zoomSlot = null;

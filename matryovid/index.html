@@ -68,14 +68,14 @@
           </div>
 
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#video">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <a class="btn btn-primary" href="https://arxiv.org/abs/2612.08420" target="_blank" rel="noopener">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              Paper (arXiv)
+            </a>
+            <a class="btn" href="#video">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
               Explainer Video (4:08)
             </a>
-            <a class="btn btn-accent" href="#demo">
-              Interactive 0.5%–10% Demo ↓
-            </a>
-            <span class="btn btn-muted" title="Paper PDF link will be added upon release">Paper (Coming Soon)</span>
             <span class="btn btn-muted" title="Code and pretrained TokGate weights will be released">Code &amp; Weights (Will Be Released)</span>
             <a class="btn" href="#bibtex">BibTeX</a>
           </div>
@@ -114,21 +114,6 @@
           <p class="abstract-body">
             Guided by these findings, we propose <strong>MatryoVid</strong>, which distills Q-Evidence via Matryoshka learning into <strong>TokGate</strong> — a lightweight Pre-LLM selector (~5&nbsp;ms) that scores all tokens in a single parallel pass without clustering, graph/DP merging, or LLM attention extraction, serving any budget from <strong>0.5% to 10%</strong> without retraining. At a <strong>1%</strong> budget, MatryoVid recovers <strong>86%–95%</strong> average accuracy across four Video-LLMs and eight benchmarks and accelerates prefill by up to <strong>11.6×</strong> on LLaVA-Video-7B. Paired with a lightweight dynamic per-query budget head, it matches and surpasses the full-token model (<strong>100.6%</strong> at <strong>16.3%</strong> average tokens).
           </p>
-
-          <div class="highlight-strip">
-            <div class="hl-stat">
-              <span class="hl-val amber">1% → 95%</span>
-              <span class="hl-lbl">Recovers up to 95% of full-token accuracy using only 1% visual tokens.</span>
-            </div>
-            <div class="hl-stat">
-              <span class="hl-val cobalt">11.6×</span>
-              <span class="hl-lbl">H100 prefill speedup via a single ~5 ms parallel TokGate pass.</span>
-            </div>
-            <div class="hl-stat">
-              <span class="hl-val emerald">100.6%</span>
-              <span class="hl-lbl">Dynamic per-query budgeting beats Full (57.11% vs 56.77%) at 16.3% avg tokens.</span>
-            </div>
-          </div>
         </div>
       </div>
     </section>
@@ -152,8 +137,8 @@
               <button class="seg-btn" id="demo-tab-fig5" data-dtab="fig5" role="tab" aria-selected="false">vs. Prior Baselines (Paper Fig. 5)</button>
             </div>
             <div class="demo-view-switch" id="demo-style-wrap">
-              <button class="view-chip active" data-vstyle="dropped" type="button" title="Dropped tokens vanish onto a clean white grid, matching the explainer video">Video Style (Dropped)</button>
-              <button class="view-chip" data-vstyle="veil" type="button" title="Soft white paper veil over unselected regions, matching paper figures">Soft Veil</button>
+              <button class="view-chip active" data-vstyle="veil" type="button" title="Soft white paper veil over unselected regions, matching paper figures">Soft Veil</button>
+              <button class="view-chip" data-vstyle="dropped" type="button" title="Dropped tokens vanish onto a clean white grid, matching the explainer video">Video Style (Dropped)</button>
             </div>
           </div>
 
@@ -412,7 +397,7 @@
 <pre id="bibtex-code" style="margin:0;">@article{han2026matryovid,
   title     = {Finding the 1\% That Matters for Extreme Video-LLM Compression},
   author    = {Han, Woojung and Hur, Junhwa and Xiao, Taihong and Li, Yinxiao and Wang, Yuxiao and Sun, Deqing and Hwang, Seong Jae and Yang, Ming-Hsuan and Zhang, Li},
-  journal   = {arXiv preprint},
+  journal   = {arXiv preprint arXiv:2612.08420},
   year      = {2026}
 }</pre>
             </div>
