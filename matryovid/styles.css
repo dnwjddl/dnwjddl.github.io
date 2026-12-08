@@ -485,8 +485,8 @@ section:last-of-type { border-bottom: none; }
 
 .ex-picker-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 7px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
   margin-bottom: 12px;
 }
 
