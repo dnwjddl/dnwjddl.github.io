@@ -120,13 +120,13 @@
     const cw = W / 14, ch = H / 14;
     const scaleLw = targetW >= 720 ? 1.35 : 1.0;
 
-    // Background: Video Style (clean warm-white paper grid!) vs Soft Veil (paper figure style)
+    // Background: Soft Veil (pure white veil) vs Video Style (clean white grid)
     if (opts.viewStyle === 'veil' && img) {
       ctx.drawImage(img, 0, 0, W, H);
-      ctx.fillStyle = 'rgba(251, 250, 247, 0.78)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
       ctx.fillRect(0, 0, W, H);
     } else {
-      ctx.fillStyle = '#fdfcf9';
+      ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, W, H);
     }
 
@@ -284,7 +284,6 @@
           <div class="ex-card-body">
             <div class="ex-card-title">${ex.title}</div>
             <div class="ex-card-sub">
-              <span class="ex-mini-tag ${ex.badgeTone}">${ex.badge}</span>
               <span>${ex.bench}</span>
             </div>
           </div>
@@ -418,8 +417,7 @@
 
       metaEl.innerHTML = `
         <span class="badge badge-neutral">${ex.bench}</span>
-        <span class="badge badge-${ex.badgeTone}">${ex.category}</span>
-        <span class="badge badge-neutral">${ex.baseNote}</span>
+        ${ex.baseNote ? `<span class="badge badge-neutral">${ex.baseNote}</span>` : ''}
       `;
       qEl.innerHTML = 'Q: ' + ex.questionHtml;
       fullInlineEl.innerHTML = `<span style="color:${fullB.correct ? 'var(--emerald)' : 'var(--crimson)'};">Full (100%): ${fullB.correct ? '✓' : '✗'} (${fullB.pred}) ${optText(ex, fullB.pred)}</span>`;

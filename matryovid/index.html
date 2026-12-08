@@ -125,7 +125,7 @@
           <div class="section-kicker">01 · Interactive Demo</div>
           <h2 class="section-title">One Ranking Serves Every Budget — Move the Cutoff (0.5% → 10%)</h2>
           <p class="section-lead">
-            Just like the explainer video, drag the <strong>budget cutoff γ</strong> across <strong>6 real qualitative examples from our paper</strong> (Main Fig.&nbsp;5 &amp; Appendix). Unselected tokens are dropped prior to the LLM; only the surviving patches enter in their native positions.
+            Just like the explainer video, drag the <strong>budget cutoff γ</strong> across <strong>9 real qualitative examples</strong>. Unselected tokens are dropped prior to the LLM; only the surviving patches enter in their native positions.
           </p>
         </div>
 
@@ -133,7 +133,7 @@
           <!-- Clean 2-Tab Switcher: Interactive 0.5%-10% vs Paper Fig. 5 Baselines -->
           <div class="demo-topbar">
             <div class="segmented" role="tablist" aria-label="Demo view mode">
-              <button class="seg-btn active" id="demo-tab-sweep" data-dtab="sweep" role="tab" aria-selected="true">0.5% → 10% Token Cutoff (6 Paper Examples)</button>
+              <button class="seg-btn active" id="demo-tab-sweep" data-dtab="sweep" role="tab" aria-selected="true">0.5% → 10% Token Cutoff (9 Qualitative Examples)</button>
               <button class="seg-btn" id="demo-tab-fig5" data-dtab="fig5" role="tab" aria-selected="false">vs. Prior Baselines (Paper Fig. 5)</button>
             </div>
             <div class="demo-view-switch" id="demo-style-wrap">
@@ -144,9 +144,9 @@
 
           <!-- TAB A: Video-Style 0.5% -> 10% Multi-Example Explorer -->
           <div id="demo-pane-sweep">
-            <!-- 6 Paper Examples Picker (3x2 Compact Grid) -->
+            <!-- 9 Qualitative Examples Picker (3x3 Compact Grid) -->
             <div class="ex-picker-head">
-              <span class="ex-picker-label">Paper Qualitative Examples <span class="mono" style="font-weight:500; color:var(--ink-muted);">(click any video to inspect)</span></span>
+              <span class="ex-picker-label">Qualitative Examples <span class="mono" style="font-weight:500; color:var(--ink-muted);">(click any video to inspect)</span></span>
               <span class="hand-note" style="color: var(--cobalt-deep); font-size: 1.12rem;">Try Deer (Q1) vs. Red Scarf (Q2) — exact same video!</span>
             </div>
             <div class="ex-picker-grid" id="ex-picker" role="tablist" aria-label="Select paper example"></div>

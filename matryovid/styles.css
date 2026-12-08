@@ -4,8 +4,8 @@
    ========================================================================== */
 
 :root {
-  --bg: #fbfaf7;
-  --bg-warm: #f4f1ea;
+  --bg: #ffffff;
+  --bg-warm: #f8fafc;
   --surface: #ffffff;
   --surface-subtle: #f8fafc;
   --ink: #0f172a;
@@ -82,7 +82,7 @@ a:hover { text-decoration: underline; }
   position: sticky;
   top: 0;
   z-index: 60;
-  background: rgba(251, 250, 247, 0.9);
+  background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border);
@@ -146,7 +146,7 @@ section {
   scroll-margin-top: 62px;
 }
 section:last-of-type { border-bottom: none; }
-.section-alt { background: var(--bg-warm); }
+.section-alt { background: #ffffff; }
 
 .section-header {
   max-width: 820px;
@@ -182,7 +182,7 @@ section:last-of-type { border-bottom: none; }
 /* ---------- Hero ---------- */
 .hero {
   padding: 54px 0 64px;
-  background: radial-gradient(ellipse 85% 50% at 50% -10%, rgba(37, 99, 235, 0.06), transparent 70%), var(--bg);
+  background: #ffffff;
 }
 
 .hero-top {
@@ -306,11 +306,11 @@ section:last-of-type { border-bottom: none; }
 .video-frame {
   border-radius: var(--radius-md);
   overflow: hidden;
-  background: #fdfbf6;
+  background: #ffffff;
   border: 1px solid var(--border);
   aspect-ratio: 16 / 9;
 }
-.video-frame video { width: 100%; height: 100%; object-fit: contain; background: #fdfbf6; }
+.video-frame video { width: 100%; height: 100%; object-fit: contain; background: #ffffff; }
 
 .chapter-bar {
   margin-top: 12px;
@@ -663,7 +663,7 @@ section:last-of-type { border-bottom: none; }
   border-radius: 9px;
   overflow: hidden;
   border: 1.5px solid rgba(37, 99, 235, 0.28);
-  background: #fdfcf9;
+  background: #ffffff;
   cursor: zoom-in;
   transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
@@ -715,7 +715,7 @@ section:last-of-type { border-bottom: none; }
   margin-top: 0;
   padding: 11px 16px;
   border-radius: var(--radius-md);
-  background: #fdfbf6;
+  background: #ffffff;
   border: 1.5px solid rgba(217, 119, 6, 0.28);
 }
 
@@ -1124,7 +1124,7 @@ footer {
 
 .ex-zoom-canvas-wrap {
   padding: 14px 16px;
-  background: #f4f1ea;
+  background: #f8fafc;
   display: flex;
   align-items: center;
   justify-content: center;
