@@ -187,8 +187,6 @@
     const qEl = document.getElementById('ex-question');
     const optsEl = document.getElementById('ex-options');
     const refStrip = document.getElementById('ex-ref-strip');
-    const refWrap = document.getElementById('ex-ref-wrap');
-    const refToggle = document.getElementById('ex-ref-toggle');
     const topkStrip = document.getElementById('ex-topk-strip');
     const keptHeadline = document.getElementById('ex-kept-headline');
     const cutoffReadout = document.getElementById('ex-cutoff-readout');
@@ -276,9 +274,8 @@
 
     function renderPicker() {
       pickerEl.innerHTML = examples.map((ex, i) => `
-        <button type="button" class="ex-card ${i === exIdx ? 'active' : ''}" data-ex-idx="${i}" role="tab" aria-selected="${i === exIdx}">
-          <div class="ex-card-thumb"><img src="${ex.thumb}" alt="${ex.title}" loading="lazy" /></div>
-          <span class="ex-card-title">${ex.title}</span>
+        <button type="button" class="ex-thumb-btn ${i === exIdx ? 'active' : ''}" data-ex-idx="${i}" role="tab" aria-selected="${i === exIdx}" aria-label="Example ${i + 1}">
+          <img src="${ex.thumb}" alt="Example ${i + 1}" loading="lazy" />
         </button>
       `).join('');
 
@@ -417,15 +414,6 @@
       if (serial !== loadSerial) return;
       curImgs = imgs;
       renderBudgetFrameUpdate();
-    }
-
-    if (refToggle && refWrap) {
-      refToggle.addEventListener('click', () => {
-        const show = refWrap.hidden;
-        refWrap.hidden = !show;
-        refToggle.setAttribute('aria-expanded', String(show));
-        refToggle.textContent = show ? 'Hide original frames' : 'Show original frames';
-      });
     }
 
     // Event bindings

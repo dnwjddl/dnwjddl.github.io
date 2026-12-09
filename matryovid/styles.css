@@ -475,53 +475,46 @@ section:last-of-type { border-bottom: none; }
 
 .ex-picker-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 8px;
   margin-bottom: 12px;
 }
 
-.ex-card {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 10px 4px 4px;
+.ex-thumb-btn {
+  display: block;
+  padding: 0;
   border-radius: 8px;
-  border: 1px solid var(--border);
-  background: #ffffff;
-  cursor: pointer;
-  text-align: left;
-  transition: border-color 0.14s ease, background 0.14s ease;
-  min-width: 0;
-}
-.ex-card:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-subtle);
-}
-.ex-card.active {
-  border-color: var(--cobalt);
-  background: var(--cobalt-soft);
-}
-
-.ex-card-thumb {
-  width: 36px;
-  height: 22px;
-  border-radius: 4px;
   overflow: hidden;
-  flex-shrink: 0;
+  border: 2px solid transparent;
   background: #0f172a;
+  cursor: pointer;
+  aspect-ratio: 16 / 10;
+  opacity: 0.72;
+  transition: opacity 0.14s ease, border-color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
 }
-.ex-card-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ex-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ex-thumb-btn:hover {
+  opacity: 1;
+  transform: translateY(-1px);
+  border-color: rgba(37, 99, 235, 0.45);
+}
+.ex-thumb-btn.active {
+  opacity: 1;
+  border-color: var(--cobalt);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.22);
+}
 
-.ex-card-title {
-  font-size: 0.78rem;
+.ref-label-line {
+  font-size: 0.75rem;
   font-weight: 700;
-  color: var(--ink-secondary);
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--ink-muted);
+  margin: 12px 0 6px;
 }
-.ex-card.active .ex-card-title { color: var(--cobalt-deep); }
 
 /* Clean Question + Options Strip */
 .ex-qa-bar {
@@ -1135,8 +1128,7 @@ footer {
 
 /* ---------- Responsive ---------- */
 @media (max-width: 960px) {
-  .ex-picker-grid { grid-template-columns: repeat(2, 1fr); }
-  .ex-verdict-banner,
+  .ex-picker-grid { grid-template-columns: repeat(5, 1fr); }
   .dynamic-card,
   .findings-grid,
   .highlight-strip { grid-template-columns: 1fr; }
@@ -1158,7 +1150,7 @@ footer {
     padding-bottom: 6px;
     scroll-snap-type: x proximity;
   }
-  .ex-card { flex: 0 0 212px; scroll-snap-align: start; }
+  .ex-thumb-btn { flex: 0 0 92px; scroll-snap-align: start; }
   .ref-frames-strip,
   .topk-frames-strip,
   .ref-frames-strip.cols-4,
