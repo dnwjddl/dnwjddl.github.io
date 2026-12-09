@@ -183,21 +183,18 @@
     const styleBtns = document.querySelectorAll('[data-vstyle]');
 
     const pickerEl = document.getElementById('ex-picker');
-    const metaEl = document.getElementById('ex-meta-row');
+    const qaMetaEl = document.getElementById('ex-qa-meta');
     const qEl = document.getElementById('ex-question');
     const optsEl = document.getElementById('ex-options');
-    const verdictEl = document.getElementById('ex-verdict-card');
-    const fullInlineEl = document.getElementById('ex-full-verdict-inline');
-    const refSubEl = document.getElementById('ex-ref-sub');
     const refStrip = document.getElementById('ex-ref-strip');
+    const refWrap = document.getElementById('ex-ref-wrap');
+    const refToggle = document.getElementById('ex-ref-toggle');
     const topkStrip = document.getElementById('ex-topk-strip');
     const keptHeadline = document.getElementById('ex-kept-headline');
     const cutoffReadout = document.getElementById('ex-cutoff-readout');
     const sliderEl = document.getElementById('ex-cutoff-slider');
     const ticksEl = document.getElementById('ex-cutoff-ticks');
     const sweepBtn = document.getElementById('ex-sweep-btn');
-    const speedInline = document.getElementById('ex-speed-inline');
-    const insightEl = document.getElementById('ex-insight-box');
 
     // Zoom modal
     const modalEl = document.getElementById('ex-zoom-modal');
@@ -210,7 +207,7 @@
 
     let exIdx = 0;
     let sliderPos = 1.0; // 0=0.5%, 1=1%, 2=2%, 3=5%, 4=10%
-    let viewStyle = 'veil'; // 'veil' (default) | 'dropped' (video style)
+    let viewStyle = 'veil'; // 'veil' (default) | 'dropped'
     let animRaf = null;
     let sweeping = false;
     let zoomSlot = null;
@@ -221,7 +218,7 @@
       if (animRaf) cancelAnimationFrame(animRaf);
       animRaf = null;
       sweeping = false;
-      if (sweepBtn) sweepBtn.textContent = '▶ Sweep 0.5% → 10%';
+      if (sweepBtn) sweepBtn.textContent = '▶ Play';
     }
 
     function animateTo(targetPos, durationMs = 280) {
@@ -253,9 +250,9 @@
       }
       stopAnim();
       sweeping = true;
-      sweepBtn.textContent = '⏸ Stop Sweep';
+      sweepBtn.textContent = '⏸ Pause';
       const t0 = performance.now();
-      const cycleMs = 5200; // smooth 0.5% -> 10% (3.4s) pause (0.7s) -> 1% (1.1s) just like explainer video!
+      const cycleMs = 5200;
       function tick(now) {
         if (!sweeping) return;
         const dt = (now - t0) % cycleMs;
@@ -281,12 +278,7 @@
       pickerEl.innerHTML = examples.map((ex, i) => `
         <button type="button" class="ex-card ${i === exIdx ? 'active' : ''}" data-ex-idx="${i}" role="tab" aria-selected="${i === exIdx}">
           <div class="ex-card-thumb"><img src="${ex.thumb}" alt="${ex.title}" loading="lazy" /></div>
-          <div class="ex-card-body">
-            <div class="ex-card-title">${ex.title}</div>
-            <div class="ex-card-sub">
-              <span>${ex.bench}</span>
-            </div>
-          </div>
+          <span class="ex-card-title">${ex.title}</span>
         </button>
       `).join('');
 
@@ -304,15 +296,11 @@
     }
 
     function renderTicks(container, ex, nearestIdx) {
-      container.innerHTML = B_KEYS.map((bk, idx) => {
-        const ok = ex.budgets[bk].correct;
-        return `
-          <button type="button" class="cutoff-tick-btn ${idx === nearestIdx ? 'active' : ''}" data-tk="${idx}" title="Jump to γ = ${bk}% (${B_TOTALS[idx]} tok)">
-            <span>${bk}%</span>
-            <span class="${ok ? 'tk-ok' : 'tk-err'}">${ok ? '✓' : '✗'}</span>
-          </button>
-        `;
-      }).join('');
+      container.innerHTML = B_KEYS.map((bk, idx) => `
+        <button type="button" class="cutoff-tick-btn ${idx === nearestIdx ? 'active' : ''}" data-tk="${idx}" title="Jump to γ = ${bk}% (${B_TOTALS[idx]} tokens)">
+          <span>${bk}%</span>
+        </button>
+      `).join('');
       container.querySelectorAll('[data-tk]').forEach((btn) => {
         btn.addEventListener('click', () => animateTo(Number(btn.dataset.tk)));
       });
@@ -330,9 +318,9 @@
         viewStyle,
       });
       zoomTitle.textContent = `${ex.title} — ${fMeta.label}${fMeta.time ? ` (${fMeta.time})` : ''}`;
-      zoomSub.textContent = `γ = ${interpPct(sliderPos).toFixed(1)}% · Kept in this frame: ${cnt} / 196 tokens · Total kept: ${interpTokens(sliderPos)} / 6,272`;
+      zoomSub.textContent = `γ = ${interpPct(sliderPos).toFixed(1)}% · ${cnt} / 196 tokens in frame · ${interpTokens(sliderPos)} / 6,272 total`;
       renderTicks(zoomPills, ex, nearIdx);
-      zoomVerdict.innerHTML = `<strong style="color:${b.correct ? 'var(--emerald)' : 'var(--crimson)'};">${b.correct ? '✓ Correct' : '✗ Wrong'} at ${bk}%: (${b.pred}) ${optText(ex, b.pred)}</strong> <span style="color:var(--ink-muted);">· GT: (${ex.gt}) ${optText(ex, ex.gt)}</span>`;
+      zoomVerdict.innerHTML = `<strong style="color:${b.correct ? 'var(--emerald)' : 'var(--crimson)'};">Pred @ ${bk}%: (${b.pred}) ${optText(ex, b.pred)}</strong> <span style="color:var(--ink-muted);">· GT: (${ex.gt})</span>`;
     }
 
     function openZoom(slot) {
@@ -353,12 +341,10 @@
       const nearIdx = Math.round(sliderPos);
       const bk = B_KEYS[nearIdx];
       const b = ex.budgets[bk];
-      const fullB = ex.budgets['100'];
       const pctDisp = interpPct(sliderPos);
       const kTot = interpTokens(sliderPos);
       const pctStr = pctDisp < 1 ? pctDisp.toFixed(1) : (Math.abs(pctDisp - Math.round(pctDisp)) < 0.08 ? String(Math.round(pctDisp)) : pctDisp.toFixed(1));
 
-      // Options highlight
       optsEl.innerHTML = ex.options.map((opt, idx) => {
         const L = LETTERS[idx];
         const isGT = L === ex.gt;
@@ -367,31 +353,20 @@
         if (isPred && b.correct) cls += ' is-pred-ok';
         else if (isPred && !b.correct) cls += ' is-pred-err';
         else if (isGT) cls += ' is-gt';
-        return `<span class="${cls}">(${L}) ${opt}${isGT ? ' ✓' : ''}</span>`;
+        return `<span class="${cls}">(${L}) ${opt}</span>`;
       }).join('');
 
-      // Verdict card
-      const blindHtml = ex.blind
-        ? `<span>· Blind: <strong style="color:${ex.blind.correct ? 'var(--emerald)' : 'var(--crimson)'};">${ex.blind.correct ? '✓' : '✗'} (${ex.blind.pred})</strong></span>`
-        : '';
-      verdictEl.className = `ex-verdict-right ${b.correct ? 'ok' : 'err'}`;
-      verdictEl.innerHTML = `
-        <span class="ex-verdict-k">LLaVA-OV-7B @ γ = ${bk}%</span>
-        <div class="ex-verdict-main">${b.correct ? '✓' : '✗'} (${b.pred}) ${optText(ex, b.pred)}</div>
-        <div class="ex-verdict-cmp">
-          <span>GT: <strong>(${ex.gt})</strong></span>
-          <span>· Full 100%: <strong style="color:${fullB.correct ? 'var(--emerald)' : 'var(--crimson)'};">${fullB.correct ? '✓' : '✗'} (${fullB.pred})</strong></span>
-          ${blindHtml}
-        </div>
-      `;
+      if (qaMetaEl) {
+        qaMetaEl.innerHTML = `
+          <span class="ex-pred-pill ${b.correct ? 'ok' : 'err'}">Pred (${b.pred})</span>
+          <span class="ex-bench-tag">${ex.bench}</span>
+        `;
+      }
 
-      // Headlines & readout (matches explainer video wording!)
-      keptHeadline.textContent = `(γ = ${pctStr}% · keep ${kTot} tokens · drop ${(6272 - kTot).toLocaleString()})`;
-      cutoffReadout.textContent = `keep top K = ⌊γN⌋ tokens (γ = ${pctStr}%) · drop remaining ${(100 - pctDisp).toFixed(1)}%`;
-      speedInline.textContent = `· H100 Prefill: ${B_SPEED[nearIdx]}`;
+      cutoffReadout.textContent = `Budget γ = ${pctStr}%`;
+      keptHeadline.textContent = `${kTot} / 6,272 tokens kept`;
       renderTicks(ticksEl, ex, nearIdx);
 
-      // Draw all 5 video-style Top-K canvases
       for (let slot = 0; slot < ex.frames.length; slot++) {
         const cvs = document.getElementById(`topk-canvas-${slot}`);
         const badge = document.getElementById(`topk-cnt-${slot}`);
@@ -413,22 +388,13 @@
     async function loadAndRenderExample() {
       const serial = ++loadSerial;
       const ex = examples[exIdx];
-      const fullB = ex.budgets['100'];
 
-      metaEl.innerHTML = `
-        <span class="badge badge-neutral">${ex.bench}</span>
-        ${ex.baseNote ? `<span class="badge badge-neutral">${ex.baseNote}</span>` : ''}
-      `;
       qEl.innerHTML = 'Q: ' + ex.questionHtml;
-      fullInlineEl.innerHTML = `<span style="color:${fullB.correct ? 'var(--emerald)' : 'var(--crimson)'};">Full (100%): ${fullB.correct ? '✓' : '✗'} (${fullB.pred}) ${optText(ex, fullB.pred)}</span>`;
-      insightEl.innerHTML = `<strong>Paper context:</strong> ${ex.insight}`;
 
-      if (refSubEl) refSubEl.textContent = `(100% · 6,272 visual tokens · ${ex.frames.length} of 32 frames shown)`;
       const isCols4 = ex.frames.length === 4;
       refStrip.classList.toggle('cols-4', isCols4);
       topkStrip.classList.toggle('cols-4', isCols4);
 
-      // Row 1: Compact Full Video Reference
       refStrip.innerHTML = ex.frames.map((f) => `
         <div class="ref-frame-tile">
           <img src="${f.src}" alt="${ex.title} ${f.label}" />
@@ -436,7 +402,6 @@
         </div>
       `).join('');
 
-      // Row 2: Top-K Selection Canvases
       topkStrip.innerHTML = ex.frames.map((f, slot) => `
         <div class="topk-frame-card" data-slot="${slot}" title="Click to zoom ${f.label}">
           <canvas id="topk-canvas-${slot}" width="480" height="270"></canvas>
@@ -452,6 +417,15 @@
       if (serial !== loadSerial) return;
       curImgs = imgs;
       renderBudgetFrameUpdate();
+    }
+
+    if (refToggle && refWrap) {
+      refToggle.addEventListener('click', () => {
+        const show = refWrap.hidden;
+        refWrap.hidden = !show;
+        refToggle.setAttribute('aria-expanded', String(show));
+        refToggle.textContent = show ? 'Hide original frames' : 'Show original frames';
+      });
     }
 
     // Event bindings
